@@ -1,20 +1,22 @@
+import { Suspense } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useQuery } from 'convex/react'
 import { Badge, Box, useTheme } from '@mui/material'
 import { api } from '../../convex/_generated/api'
 import { NotificationsBanner } from './NotificationsBanner'
 import { AppShell } from './AppShell'
+import { LoadingPage } from './LoadingRows'
 import { Avatar } from './Avatar'
 import { useKeyboardOpen } from '../lib/appViewport'
 import { WhatsNewGate } from '../features/releases/WhatsNewDialog'
-import { FlameIcon, PeopleIcon } from './icons'
+import { BarbellIcon, BellIcon, BookIcon, FlameIcon, HistoryIcon, PeopleIcon, ProfileIcon } from './icons'
 import { tokens } from '../theme/tokens'
 import { GlassCard } from './GlassCard'
 
 // Each tab: route path, label, and a simple inline SVG icon.
 const tabs = [
-  { to: '/', label: 'Workout', icon: DumbbellIcon },
-  { to: '/history', label: 'History', icon: ClockIcon },
+  { to: '/', label: 'Workout', icon: BarbellIcon },
+  { to: '/history', label: 'History', icon: HistoryIcon },
   { to: '/nutrition/consistency', label: 'Nutrition', icon: FlameIcon },
   { to: '/friends', label: 'Friends', icon: PeopleIcon },
   { to: '/library', label: 'Library', icon: BookIcon },
@@ -92,7 +94,7 @@ export function AppLayout() {
               variant="dot"
               invisible={!unreadNotifications || unreadNotifications.length === 0}
             >
-              <BellIcon />
+              <BellIcon size={20} />
             </Badge>
           </NavLink>
           {/* Your own photo once you've set one; the generic silhouette until
@@ -118,7 +120,7 @@ export function AppLayout() {
                 color: isActive ? activeColor : mutedColor,
               })}
             >
-              <ProfileIcon />
+              <ProfileIcon size={20} />
             </NavLink>
           )}
         </Box>
@@ -144,7 +146,11 @@ export function AppLayout() {
       >
         <NotificationsBanner />
         <WhatsNewGate />
-        <Outlet />
+        {/* Inside the shell, so opening a page for the first time never blanks
+            the header and tab bar while its code downloads. */}
+        <Suspense fallback={<LoadingPage />}>
+          <Outlet />
+        </Suspense>
       </Box>
 
       {/* Bottom tab bar — floating pill, inset from the screen edges. This
@@ -215,7 +221,7 @@ export function AppLayout() {
                       borderRadius: '999px',
                       border: '1px solid transparent',
                       transition: 'background-color 0.15s ease, border-color 0.15s ease',
-                      '& svg': { width: 20, height: 20 },
+                      '& svg': { width: 22, height: 22 },
                       ...(isActive && {
                         bgcolor: tokens.surface2Glass,
                         borderColor: 'rgb(var(--color-border-rgb) / 0.3)',
@@ -249,53 +255,5 @@ export function AppLayout() {
         </GlassCard>
       </Box>
     </AppShell>
-  )
-}
-
-// --- Icons (inline SVG keeps us dependency-free) ---
-// PeopleIcon and FlameIcon live in ./icons.tsx (shared with other pages) —
-// every other icon here (tab or header) is only used by this shell, so they
-// stay local.
-
-function DumbbellIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11" />
-    </svg>
-  )
-}
-
-function ClockIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3 3" />
-    </svg>
-  )
-}
-
-function ProfileIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 20c0-4 3.5-6 8-6s8 2 8 6" />
-    </svg>
-  )
-}
-
-function BellIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 8a6 6 0 0 1 12 0c0 3 1 4.5 1.5 5.5h-15C5 12.5 6 11 6 8Z" />
-      <path d="M9.5 17a2.5 2.5 0 0 0 5 0" />
-    </svg>
-  )
-}
-
-function BookIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-2.5" />
-    </svg>
   )
 }

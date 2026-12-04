@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
-import { Box, Button, TextField, Typography } from '@mui/material'
+import { Box, Button, IconButton, TextField, Typography } from '@mui/material'
 import { api } from '../../../convex/_generated/api'
 import { FirstVisitTip } from '../../components/FirstVisitTip'
 import { TIER_LABELS } from '../../lib/tierLabels'
@@ -17,6 +17,8 @@ import { FeedTab } from '../feed/FeedTab'
 import { ClansPanel } from '../clans/ClansPanel'
 import { formatLastActivity } from './activityLabel'
 import { conversationTimeLabel } from './threadLayout'
+import { CameraIcon, CloseIcon, PlusIcon, ShieldIcon, SwordsIcon, TrophyIcon } from '../../components/icons'
+import { LoadingRows } from '../../components/LoadingRows'
 
 type LastActivity = FunctionReturnType<typeof api.friendThread.lastActivity>[number]
 
@@ -45,6 +47,9 @@ export function FriendsPage() {
   const [tab, setTab] = useState<'feed' | 'leaderboard' | 'friends'>(
     tabParam === 'chats' ? 'friends' : tabParam === 'clans' ? 'leaderboard' : 'feed',
   )
+  // Open by itself only while there's nobody to look at yet.
+  const [addOpen, setAddOpen] = useState<boolean | null>(null)
+  const adding = addOpen ?? friends?.length === 0
   const [searchTerm, setSearchTerm] = useState('')
   const [committedSearch, setCommittedSearch] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -90,19 +95,29 @@ export function FriendsPage() {
 
   return (
     <Box>
-      <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
-        Friends
-      </Typography>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
+          Friends
+        </Typography>
+        <IconButton
+          aria-label={adding ? 'Close add friend' : 'Add a friend'}
+          aria-expanded={adding}
+          sx={{ width: 44, height: 44, color: 'primary.main' }}
+          onClick={() => setAddOpen(!adding)}
+        >
+          {adding ? <CloseIcon size={22} /> : <PlusIcon size={22} />}
+        </IconButton>
+      </Box>
       <FirstVisitTip tabKey="friends" />
 
-      <Box component="form" onSubmit={handleSearch} sx={{ mt: 2, display: 'flex', gap: 1 }}>
-        <TextField value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Add by username" fullWidth />
+      <Box component="form" onSubmit={handleSearch} sx={{ mt: 1, display: adding ? 'flex' : 'none', gap: 1 }}>
+        <TextField value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Add by username" fullWidth slotProps={{ htmlInput: { 'aria-label': 'Username', autoCapitalize: 'none', autoCorrect: 'off' } }} />
         <Button type="submit" variant="outlined" color="inherit" sx={{ flexShrink: 0 }}>
           Search
         </Button>
       </Box>
 
-      {committedSearch && (
+      {adding && committedSearch && (
         <GlassTile sx={{ mt: 1.5, p: 1.5 }}>
           {searchResult === undefined ? (
             <Typography variant="body2" color="text.secondary">
@@ -240,9 +255,7 @@ function FriendsBoard() {
         {period === 'week' ? 'Mon–Sun · UTC' : 'Calendar month · UTC'}
       </Typography>
       {leaderboard === undefined ? (
-        <Typography sx={{ mt: 1.5, textAlign: 'center' }} color="text.secondary">
-          Loading…
-        </Typography>
+        <LoadingRows height={64} />
       ) : (
         <Box sx={{ mt: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
           {leaderboard.map((entry, i) => (
@@ -355,7 +368,13 @@ function ConversationRow({
             sx={{ flex: 1, minWidth: 0, fontWeight: hasUnread ? 600 : 400 }}
           >
             {preview
-              ? `${preview.icon ? `${preview.icon} ` : ''}${preview.text}`
+              ? (
+                <>
+                  {preview.icon === 'photo' ? <CameraIcon /> : preview.icon === 'won' ? <TrophyIcon /> : preview.icon === 'challenge' ? <SwordsIcon /> : null}
+                  {preview.icon && ' '}
+                  {preview.text}
+                </>
+              )
               : `Say hi to ${friend.displayName}`}
           </Typography>
           {hasUnread && (
@@ -397,7 +416,7 @@ function ClanConversationRow({
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
             <Typography noWrap sx={{ flex: 1, minWidth: 0, fontWeight: unread ? 700 : 500 }}>
-              🛡️ {clanChat.name}
+              <ShieldIcon /> {clanChat.name}
             </Typography>
             {last && (
               <Typography
@@ -523,9 +542,7 @@ function FriendsTab({
       </Typography>
       {clanChat && <ClanConversationRow clanChat={clanChat} now={now} />}
       {friends === undefined ? (
-        <Typography sx={{ mt: 1.5, textAlign: 'center' }} color="text.secondary">
-          Loading…
-        </Typography>
+        <LoadingRows height={64} />
       ) : friends.length === 0 ? (
         <Typography variant="body2" sx={{ mt: 1.5, textAlign: 'center' }} color="text.secondary">
           No friends yet — search a username above to send a request.

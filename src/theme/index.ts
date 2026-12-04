@@ -63,6 +63,8 @@ export const buildTheme = (preset: ThemePreset) => createTheme({
       },
     },
     MuiTypography: {
+      // h4 is how every page titles itself, so it's the page's one h1.
+      defaultProps: { variantMapping: { h4: 'h1', h5: 'h2', h6: 'h3' } },
       styleOverrides: {
         // MUI 9 no longer understands palette paths as a `color` (only names
         // like "textSecondary") and silently ignores them, which left muted
@@ -91,6 +93,8 @@ export const buildTheme = (preset: ThemePreset) => createTheme({
           textTransform: 'none',
           fontWeight: 600,
           borderRadius: 12,
+          // A thumb's worth, whatever the label's size.
+          ...(ownerState.size === 'small' && { minHeight: 40 }),
           // Replaces the old `btn-glow` utility — every contained/primary
           // button gets the rust glow automatically instead of needing the
           // class added by hand at each call site.

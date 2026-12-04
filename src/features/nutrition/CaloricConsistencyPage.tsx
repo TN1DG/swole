@@ -18,6 +18,7 @@ import { NutrientProgress } from './NutrientProgress'
 import { FoodSearch } from './FoodSearch'
 import { formatServings } from './servings'
 import { CalorieTargetDialog } from './CalorieTargetDialog'
+import { LoadingPage } from '../../components/LoadingRows'
 
 type FoodFields = { calories: string; proteinG: string; carbsG: string; fatG: string; fiberG: string }
 const EMPTY_FIELDS: FoodFields = { calories: '', proteinG: '', carbsG: '', fatG: '', fiberG: '' }
@@ -62,9 +63,7 @@ export function CaloricConsistencyPage() {
 
   if (profile === undefined || today === undefined) {
     return (
-      <Typography sx={{ mt: 8, textAlign: 'center' }} color="text.secondary">
-        Loading…
-      </Typography>
+      <LoadingPage />
     )
   }
 

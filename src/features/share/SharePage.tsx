@@ -14,6 +14,8 @@ import { useCoverBlob } from './useCoverBlob'
 import { formatShortDate } from '../../lib/dates'
 import { CardExportButtons, CardOptions } from './CardExportControls'
 import { GlassTile } from '../../components/GlassTile'
+import { BackIcon, CameraIcon, ImageIcon } from '../../components/icons'
+import { LoadingPage } from '../../components/LoadingRows'
 
 export function SharePage() {
   const { workoutId } = useParams()
@@ -48,9 +50,7 @@ export function SharePage() {
 
   if (detail === undefined)
     return (
-      <Typography sx={{ mt: 4, textAlign: 'center' }} color="text.secondary">
-        Loading…
-      </Typography>
+      <LoadingPage />
     )
   if (detail === null)
     return (
@@ -65,7 +65,7 @@ export function SharePage() {
   return (
     <Box>
       <Typography component={Link} to={`/history/${detail._id}`} variant="body2" color="text.secondary" sx={{ textDecoration: 'none' }}>
-        ← Workout
+        <BackIcon /> Workout
       </Typography>
       <Typography variant="h4" sx={{ mt: 1, fontWeight: 'bold' }}>
         Share Workout
@@ -89,14 +89,14 @@ export function SharePage() {
           onClick={() => cameraInputRef.current?.click()}
           sx={{ flex: 1, py: 1.5, fontSize: '0.875rem', fontWeight: 600, border: 'none', cursor: 'pointer', font: 'inherit', color: 'text.primary' }}
         >
-          📷 Take Photo
+          <CameraIcon /> Take Photo
         </GlassTile>
         <GlassTile
           component="button"
           onClick={() => galleryInputRef.current?.click()}
           sx={{ flex: 1, py: 1.5, fontSize: '0.875rem', fontWeight: 600, border: 'none', cursor: 'pointer', font: 'inherit', color: 'text.primary' }}
         >
-          🖼 Choose Photo
+          <ImageIcon /> Choose Photo
         </GlassTile>
       </Box>
 

@@ -6,13 +6,7 @@ import { Box, Button, ButtonBase, Checkbox, Stack, TextField, Typography } from 
 import { api } from '../../../convex/_generated/api'
 import { formatShortDate } from '../../lib/dates'
 import { errorMessage } from '../../lib/errors'
-import {
-  BarbellIcon,
-  ClipboardIcon,
-  FlameIcon,
-  HeartOutlineIcon,
-  PeopleIcon,
-} from '../../components/icons'
+import { BarbellIcon, ClipboardIcon, FlameIcon, HeartOutlineIcon, PeopleIcon, SparkleIcon, TrophyIcon } from '../../components/icons'
 import { StatTile } from '../../components/StatTile'
 import { FirstVisitTip } from '../../components/FirstVisitTip'
 import { ConsistencyRing } from '../../components/ConsistencyRing'
@@ -31,6 +25,7 @@ import { WhatsNewDialog } from '../releases/WhatsNewDialog'
 import { CURRENT_RELEASE } from '../releases/releaseNotes'
 import { TIER_LABELS } from '../../lib/tierLabels'
 import { LIMITS } from '../../../convex/validation'
+import { LoadingPage } from '../../components/LoadingRows'
 
 export function ProfilePage() {
   const profile = useQuery(api.profiles.getMine)
@@ -61,9 +56,7 @@ export function ProfilePage() {
 
   if (profile === undefined) {
     return (
-      <Typography sx={{ mt: 8, textAlign: 'center' }} color="text.secondary">
-        Loading…
-      </Typography>
+      <LoadingPage />
     )
   }
 
@@ -250,7 +243,7 @@ export function ProfilePage() {
 
       <Box sx={{ mt: 2, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))', gap: 1.5 }}>
         <StatTile centered icon={<BarbellIcon />} label="Workouts" value={String(profile!.workoutCount)} />
-        <StatTile centered label="PRs" value={`🏆 ${profile!.prCount}`} />
+        <StatTile centered icon={<TrophyIcon />} label="PRs" value={String(profile!.prCount)} />
         <StatTile centered icon={<HeartOutlineIcon />} label="Favorites" value={String(profile!.favoriteCount)} />
       </Box>
 
@@ -359,7 +352,7 @@ export function ProfilePage() {
             color: 'text.primary',
           }}
         >
-          ✨ What&rsquo;s new
+          <SparkleIcon />&nbsp;What&rsquo;s new
         </GlassTile>
       </ButtonBase>
 

@@ -11,9 +11,13 @@ declare const self: ServiceWorkerGlobalScope
 
 // ---------- the app shell: same behaviour as the generateSW worker this replaced ----------
 
-precacheAndRoute(self.__WB_MANIFEST)
+const precache = self.__WB_MANIFEST
+precacheAndRoute(precache)
 cleanupOutdatedCaches()
-registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')))
+// Preview builds precache no shell (see vite.config.ts), so there's none to serve.
+if (precache.some((entry) => (typeof entry === 'string' ? entry : entry.url) === 'index.html')) {
+  registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')))
+}
 
 // registerType: 'autoUpdate' relies on these: a new worker takes over at once
 // rather than waiting for every tab to close. See src/lib/serviceWorker.ts.

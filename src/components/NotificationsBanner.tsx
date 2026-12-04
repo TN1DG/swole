@@ -1,32 +1,27 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery } from 'convex/react'
-import { Button, Typography } from '@mui/material'
+import { Button, ButtonBase, IconButton, Typography } from '@mui/material'
 import type { FunctionReturnType } from 'convex/server'
 import { api } from '../../convex/_generated/api'
-import { InlineNotice } from './InlineNotice'
+import { GlassTile } from './GlassTile'
+import { CloseIcon } from './icons'
 
 type Notification = FunctionReturnType<typeof api.notifications.listUnread>[number]
 
-// How many stack at once. The rest stay unread until these are cleared and
-// the next ones surface, or until the reader taps the header bell / "See
-// all" link to open the full /notifications inbox instead.
-const MAX_VISIBLE = 3
-
 // What each kind says and where tapping it goes. Kept as one lookup rather
 // than a switch inside the render so adding a kind is a single edit.
-function describe(notification: Notification, trainingOthers = 0): { text: string; actionLabel: string; to: string } {
+function describe(notification: Notification, trainingOthers = 0): { text: string; to: string } {
   const who = notification.fromName
   switch (notification.kind) {
     case 'friend_request_received':
-      return { text: `${who} sent you a friend request`, actionLabel: 'View', to: '/friends' }
+      return { text: `${who} sent you a friend request`, to: '/friends' }
     case 'friend_request_accepted':
-      return { text: `${who} accepted your friend request`, actionLabel: 'View', to: '/friends' }
+      return { text: `${who} accepted your friend request`, to: '/friends' }
     case 'friend_training': {
       const others = trainingOthers > 0 ? ` and ${trainingOthers} other${trainingOthers > 1 ? 's' : ''}` : ''
       return {
-        text: `${who}${others} ${trainingOthers > 0 ? 'are' : 'is'} in the gym 💪`,
-        actionLabel: 'View',
+        text: `${who}${others} ${trainingOthers > 0 ? 'are' : 'is'} in the gym`,
         to: trainingOthers > 0 ? '/notifications' : `/friends/${notification.fromUserId}`,
       }
     }
@@ -45,13 +40,12 @@ function describe(notification: Notification, trainingOthers = 0): { text: strin
             : 'reposted you'
       return {
         text: `${who}${others} ${verb}`,
-        actionLabel: 'View',
         to: notification.postId ? `/feed/${notification.postId}` : '/notifications',
       }
     }
     // A kind from a newer server than this bundle must not crash the app.
     default:
-      return { text: `New activity from ${who}`, actionLabel: 'View', to: '/notifications' }
+      return { text: `New activity from ${who}`, to: '/notifications' }
   }
 }
 
@@ -61,6 +55,9 @@ export function NotificationsBanner() {
   const notifications = useQuery(api.notifications.listUnread, { includeTraining: true })
   const markRead = useMutation(api.notifications.markRead)
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  // Cached: the Workout tab already subscribes to it.
+  const active = useQuery(api.workouts.getActive)
 
   // Hide instantly on tap; the server round-trip that actually marks it read
   // would otherwise leave the banner on screen for a beat.
@@ -73,11 +70,10 @@ export function NotificationsBanner() {
   const training = undismissed.filter((n) => n.kind === 'friend_training')
   const trainingPeople = new Set(training.map((n) => n.fromUserId)).size
   const lines = undismissed.filter((n) => n.kind !== 'friend_training' || n === training[0])
-  const visible = lines.slice(0, MAX_VISIBLE)
-  if (visible.length === 0) return null
-  // Anything past the third has nowhere to go in this stack, so point at the
-  // inbox rather than silently queueing it behind the others.
-  const overflow = lines.length - visible.length
+  const current = lines[0]
+  if (!current) return null
+  // Mid-workout the screen belongs to the workout. The bell still shows a dot.
+  if (pathname === '/' && active) return null
 
   function hide(notices: Notification[]) {
     setDismissed((prev) => new Set([...prev, ...notices.map((n) => n._id)]))
@@ -94,42 +90,34 @@ export function NotificationsBanner() {
     navigate(describe(notification, othersFor(notification)).to)
   }
 
+  const { text } = describe(current, othersFor(current))
+  const more = lines.length - 1
+
   return (
-    <>
-      {visible.map((notification) => {
-        const { text, actionLabel } = describe(notification, othersFor(notification))
-        return (
-          <InlineNotice
-            key={notification._id}
-            onDismiss={() => {
-              hide(group(notification))
-              for (const n of group(notification)) void markOne(n)
-            }}
-            action={
-              <Button
-                variant="contained"
-                size="small"
-                onClick={() => void handleAction(notification)}
-              >
-                {actionLabel}
-              </Button>
-            }
-          >
-            {text}
-          </InlineNotice>
-        )
-      })}
-      {overflow > 0 && (
-        <Typography
-          component={Link}
-          to="/notifications"
-          variant="body2"
-          color="primary.main"
-          sx={{ display: 'block', mb: 1.5, textDecoration: 'underline' }}
-        >
-          See all {undismissed.length} notifications
+    <GlassTile sx={{ mb: 2, display: 'flex', alignItems: 'center', pl: 1.5, borderColor: 'rgb(var(--color-accent-rgb) / 0.3)' }}>
+      <ButtonBase
+        onClick={() => void handleAction(current)}
+        sx={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'flex-start', textAlign: 'left' }}
+      >
+        <Typography noWrap variant="body2">
+          {text}
         </Typography>
+      </ButtonBase>
+      {more > 0 && (
+        <Button component={Link} to="/notifications" size="small" aria-label={`See all ${lines.length} notifications`} sx={{ flexShrink: 0, minWidth: 0 }}>
+          +{more}
+        </Button>
       )}
-    </>
+      <IconButton
+        aria-label="Dismiss"
+        sx={{ flexShrink: 0, width: 44, height: 44, color: 'text.secondary' }}
+        onClick={() => {
+          hide(group(current))
+          for (const n of group(current)) void markOne(n)
+        }}
+      >
+        <CloseIcon size={16} />
+      </IconButton>
+    </GlassTile>
   )
 }

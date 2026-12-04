@@ -66,8 +66,8 @@ describe('PublicPostPage', () => {
     expect(screen.getByText('New bench PB')).toBeInTheDocument()
     expect(screen.getByText('Push Day')).toBeInTheDocument()
     expect(screen.getByText(/Bench Press · Dips/)).toBeInTheDocument()
-    expect(screen.queryByRole('img')).not.toBeInTheDocument()
-    expect(screen.getByText('❤️ 3 · 💬 2')).toBeInTheDocument()
+    expect(document.querySelector('img')).toBeNull()
+    expect(screen.getByLabelText('Likes').parentElement).toHaveTextContent('3 · 2')
   })
 
   it('shows the link card when the post has one but no photo', () => {

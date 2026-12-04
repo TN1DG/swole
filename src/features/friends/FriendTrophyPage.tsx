@@ -9,6 +9,8 @@ import { useCardExport } from '../share/useCardExport'
 import { CHECKERBOARD_SX, type CardVariant } from '../share/cardVariant'
 import { cardFileName, FORMAT_OPTIONS, type PickableFormat } from '../share/cardFormat'
 import { CardExportButtons, CardOptions } from '../share/CardExportControls'
+import { BackIcon } from '../../components/icons'
+import { LoadingPage } from '../../components/LoadingRows'
 
 // A friend's download of someone else's workout — stats only, no photo step
 // (the friend wasn't there), so this skips straight to the exportable card.
@@ -26,9 +28,7 @@ export function FriendTrophyPage() {
 
   if (detail === undefined)
     return (
-      <Typography sx={{ mt: 4, textAlign: 'center' }} color="text.secondary">
-        Loading…
-      </Typography>
+      <LoadingPage />
     )
   if (detail === null)
     return (
@@ -43,7 +43,7 @@ export function FriendTrophyPage() {
   return (
     <Box>
       <Typography component={Link} to={`/friends/${userId}/${detail._id}`} variant="body2" color="text.secondary" sx={{ textDecoration: 'none' }}>
-        ← Workout
+        <BackIcon /> Workout
       </Typography>
       <Typography variant="h4" sx={{ mt: 1, fontWeight: 'bold' }}>
         Download Trophy

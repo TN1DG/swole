@@ -39,7 +39,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         display: 'flex',
         maxWidth: '32rem',
         flexDirection: 'column',
-        overflow: 'hidden',
+        // `clip`, not `hidden`: a hidden box can still be scrolled by the browser
+        // to reveal a focused field, which slides the whole app up.
+        overflow: 'clip',
       }}
     >
       {children}

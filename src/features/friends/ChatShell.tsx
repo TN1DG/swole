@@ -8,6 +8,7 @@ import { Avatar } from '../../components/Avatar'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { errorMessage } from '../../lib/errors'
 import { ChatFrame } from './ChatFrame'
+import { BackIcon, MoreIcon } from '../../components/icons'
 
 // The full-screen frame of a conversation, in place of the app's header and tab
 // bar: all of the screen goes to the messages and the keyboard.
@@ -51,7 +52,7 @@ export function ChatShell({
       header={
         <>
           <IconButton component={Link} to="/friends?tab=chats" aria-label="Back to chats" sx={{ color: 'text.secondary' }}>
-            ←
+            <BackIcon />
           </IconButton>
           <Box
             component={Link}
@@ -83,7 +84,7 @@ export function ChatShell({
             sx={{ color: 'text.secondary' }}
             onClick={(e) => setMenuAnchor(e.currentTarget)}
           >
-            ⋮
+            <MoreIcon />
           </IconButton>
         </>
       }

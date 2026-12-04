@@ -8,6 +8,7 @@ function stubViewport(height = 800, width = 400) {
   const vv = Object.assign(new EventTarget(), { height, width, offsetTop: 0, scale: 1 })
   vi.stubGlobal('visualViewport', vv)
   vi.stubGlobal('innerHeight', height)
+  Object.defineProperty(document.documentElement, 'clientHeight', { value: height, configurable: true })
   return {
     vv,
     change(values: Partial<{ height: number; width: number; offsetTop: number; scale: number }>) {
@@ -67,13 +68,34 @@ describe('appViewport', () => {
     expect(result.current).toBe(false)
   })
 
-  it('brings the focused field into view when the keyboard opens', () => {
+  it('reveals the focused field by scrolling only the area it is in', () => {
     const { change } = stubViewport()
     stop = trackAppViewport()
-    const input = focusInput()
+    const area = document.createElement('div')
+    area.style.overflowY = 'auto'
+    const input = document.createElement('input')
+    area.append(input)
+    document.body.append(area)
+    area.getBoundingClientRect = () => ({ top: 60, bottom: 460 }) as DOMRect
+    input.getBoundingClientRect = () => ({ top: 560, bottom: 600 }) as DOMRect
     input.scrollIntoView = vi.fn()
+    act(() => input.focus())
+
     change({ height: 460 })
-    expect(input.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+
+    expect(area.scrollTop).toBe(600 + 64 - 460)
+    // It would scroll the shell and the document too.
+    expect(input.scrollIntoView).not.toHaveBeenCalled()
+  })
+
+  it('undoes the pan iOS makes to show a field', () => {
+    const { change } = stubViewport()
+    stop = trackAppViewport()
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    act(() => void focusInput())
+    change({ height: 460, offsetTop: 150 })
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
+    scrollTo.mockRestore()
   })
 
   it('ignores a collapsing URL bar, and shrinking with nothing being typed in', () => {

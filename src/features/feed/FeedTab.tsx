@@ -4,6 +4,7 @@ import { Box, Button, Typography } from '@mui/material'
 import { api } from '../../../convex/_generated/api'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { PostCard, type FeedPost } from './PostCard'
+import { LoadingRows } from '../../components/LoadingRows'
 
 type Stream = 'friends' | 'discover'
 
@@ -59,9 +60,7 @@ export function FeedTab() {
       )}
 
       {result === undefined ? (
-        <Typography sx={{ mt: 3, textAlign: 'center' }} color="text.secondary">
-          Loading…
-        </Typography>
+        <LoadingRows height={160} />
       ) : posts.length === 0 ? (
         <Typography variant="body2" color="text.secondary" sx={{ mt: 4, textAlign: 'center' }}>
           {stream === 'friends'

@@ -15,6 +15,8 @@ import { LIMITS } from '../../../convex/validation'
 import { ShareCard } from '../share/ShareCard'
 import { cardToPng } from '../share/useCardExport'
 import { useCoverBlob } from '../share/useCoverBlob'
+import { BackIcon, ImageIcon } from '../../components/icons'
+import { LoadingPage } from '../../components/LoadingRows'
 
 /** Link previews (X, iMessage, WhatsApp…) use 1200×630 pictures. */
 const LINK_CARD_WIDTH = 1200
@@ -118,9 +120,7 @@ export function ComposePostPage() {
 
   if (detail === undefined) {
     return (
-      <Typography sx={{ mt: 4, textAlign: 'center' }} color="text.secondary">
-        Loading…
-      </Typography>
+      <LoadingPage />
     )
   }
   if (detail === null) {
@@ -143,7 +143,7 @@ export function ComposePostPage() {
         color="text.secondary"
         sx={{ textDecoration: 'none' }}
       >
-        ← Workout
+        <BackIcon /> Workout
       </Typography>
       <Typography variant="h4" sx={{ mt: 1, fontWeight: 'bold' }}>
         Share to Feed
@@ -200,9 +200,10 @@ export function ComposePostPage() {
         color="inherit"
         sx={{ mt: 1.5 }}
         disabled={processing}
+        startIcon={<ImageIcon />}
         onClick={() => fileInputRef.current?.click()}
       >
-        {processing ? 'Preparing photo…' : photo ? 'Change photo' : '🖼 Add a photo'}
+        {processing ? 'Preparing photo…' : photo ? 'Change photo' : 'Add a photo'}
       </Button>
 
       {photo && (

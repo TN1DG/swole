@@ -78,6 +78,11 @@ export default defineConfig({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
+      // Previews (staging) sit behind Vercel's login and can be given a new backend.
+      // A cached shell there can't update itself once the login lapses, since the
+      // check is answered with a redirect, and goes on calling a backend that's
+      // gone. Push still needs the worker, so only the caching is dropped.
+      injectManifest: process.env.VERCEL_ENV === 'preview' ? { globPatterns: [] } : {},
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Swole — Workout Logger',

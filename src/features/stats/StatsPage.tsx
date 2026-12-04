@@ -22,6 +22,8 @@ import {
 } from '../../lib/bodyUnits'
 import type { WeightUnit } from '../../lib/weightFormat'
 import { SegmentedControl } from '../../components/SegmentedControl'
+import { BackIcon } from '../../components/icons'
+import { LoadingPage } from '../../components/LoadingRows'
 
 export function StatsPage() {
   const navigate = useNavigate()
@@ -78,9 +80,7 @@ export function StatsPage() {
 
   if (profile === undefined) {
     return (
-      <Typography sx={{ mt: 8, textAlign: 'center' }} color="text.secondary">
-        Loading…
-      </Typography>
+      <LoadingPage />
     )
   }
 
@@ -134,7 +134,7 @@ export function StatsPage() {
   return (
     <Box>
       <Typography component={Link} to="/profile" variant="body2" color="text.secondary" sx={{ textDecoration: 'none' }}>
-        ← Profile
+        <BackIcon /> Profile
       </Typography>
       <Typography variant="h5" sx={{ mt: 1, fontWeight: 'bold' }}>
         My Stats

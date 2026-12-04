@@ -7,6 +7,7 @@ import { ClipboardIcon } from '../../components/icons'
 import { FirstVisitTip } from '../../components/FirstVisitTip'
 import { GlassTile } from '../../components/GlassTile'
 import { RoutineEditor, type RoutineDraft } from './RoutineEditor'
+import { LoadingRows } from '../../components/LoadingRows'
 
 export function RoutinesTab() {
   const routines = useQuery(api.routines.list)
@@ -52,9 +53,7 @@ export function RoutinesTab() {
       )}
 
       {routines === undefined ? (
-        <Typography sx={{ mt: 4, textAlign: 'center' }} color="text.secondary">
-          Loading…
-        </Typography>
+        <LoadingRows />
       ) : routines.length === 0 ? (
         <Box sx={{ mt: 4, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, textAlign: 'center' }}>
           <ClipboardIcon size={32} />
