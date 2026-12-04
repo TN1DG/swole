@@ -27,6 +27,17 @@ export type Release = {
 // type instead of being re-checked at every use.
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '1.7.0',
+    releasedAt: Date.UTC(2026, 11, 4),
+    summary: 'Photos for your workouts, automatic gym alerts, and a screen that stays put while you type.',
+    changes: [
+      'Add a photo to any exercise, during a workout or afterwards, portrait or landscape. The first one becomes the cover on your workout card.',
+      'Workout cards are now compact, and Share as Photo has new Portrait and Landscape cards that fit long sessions.',
+      'Friends are told you are in the gym when you complete your first set, so friend pings are gone. Both directions have a switch under Profile.',
+      'The app no longer jumps around when the keyboard opens, and the tab bar gets out of the way while you type.',
+    ],
+  },
+  {
     version: '1.6.0',
     releasedAt: Date.UTC(2026, 10, 4),
     summary: 'Chat now feels like texting, and the app is yours to personalise.',

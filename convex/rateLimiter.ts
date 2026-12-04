@@ -84,6 +84,8 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
   // Each call is permission to write a blob, same as avatarUploadUrl, but a
   // photo in a conversation can come in quick bursts.
   messagePhotoUploadUrl: { kind: 'token bucket', rate: 30, period: 60 * MINUTE, capacity: 10 },
+  // Same, for exercise photos: a burst covers photographing a whole session.
+  workoutPhotoUploadUrl: { kind: 'token bucket', rate: 30, period: 60 * MINUTE, capacity: 15 },
   // The client only reports typing starting and stopping, so a person generates
   // a few of these a minute at most. This only stops a script from fanning writes
   // out to a friend's subscription.

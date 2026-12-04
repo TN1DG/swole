@@ -7,6 +7,7 @@ import type { Doc } from '../../../convex/_generated/dataModel'
 import { beatsRecord, behindRecord, epley1rm, formatDuration } from '../../../convex/fitness'
 import { useWeightUnit } from '../../lib/useWeightUnit'
 import { ExerciseDetail } from '../exercises/ExerciseDetail'
+import { ExercisePhoto } from './ExercisePhoto'
 import { ExercisePicker } from './ExercisePicker'
 import { RestTimer } from './RestTimer'
 import { GlassTile } from '../../components/GlassTile'
@@ -335,6 +336,11 @@ function ExerciseCard({
         >
           {entry.exercise.name}
         </ButtonBase>
+        <ExercisePhoto
+          workoutExerciseId={entry.workoutExerciseId}
+          photo={entry.photo}
+          name={entry.exercise.name}
+        />
         <IconButton
           size="small"
           aria-label="Remove exercise"

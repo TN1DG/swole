@@ -6,6 +6,7 @@ import { requireWriter } from './rateLimiter'
 import type { Doc, Id } from './_generated/dataModel'
 import { beatsRecord, epley1rm } from './fitness'
 import { reconcileWeek } from './points'
+import { coverOf, deleteWorkoutExercise, photoOf } from './workoutPhotos'
 
 // exerciseHistory looks at this many recent completed workouts at most, so
 // the query stays within Convex read limits as history grows for years.
@@ -48,6 +49,8 @@ export async function summarizeWorkout(ctx: QueryCtx | MutationCtx, workout: Doc
     totalVolumeKg,
     setCount,
     exercises,
+    // `sort` above sorted in place, so these are in exercise order.
+    cover: await coverOf(ctx, workoutExercises),
   }
 }
 
@@ -131,6 +134,7 @@ export async function getWorkoutExercises(ctx: QueryCtx | MutationCtx, workoutId
           workoutExerciseId: we._id,
           exercise: (await ctx.db.get(we.exerciseId))!,
           sets: sets.sort((a, b) => a.setNumber - b.setNumber),
+          photo: await photoOf(ctx, we),
         }
       }),
   )
@@ -368,7 +372,7 @@ export const deleteWorkout = mutation({
         .withIndex('by_workoutExercise', (q) => q.eq('workoutExerciseId', we._id))
         .collect()
       for (const s of sets) await ctx.db.delete(s._id)
-      await ctx.db.delete(we._id)
+      await deleteWorkoutExercise(ctx, we)
     }
     await ctx.db.delete(args.workoutId)
 

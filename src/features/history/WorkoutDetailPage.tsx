@@ -20,6 +20,7 @@ import { useWeightUnit } from '../../lib/useWeightUnit'
 import { ExerciseDetail } from '../exercises/ExerciseDetail'
 import { GlassTile } from '../../components/GlassTile'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { ExercisePhoto } from '../workouts/ExercisePhoto'
 import { setBadge, setBadgeColor } from '../workouts/setDisplay'
 import { SetReps } from '../workouts/SetReps'
 
@@ -93,13 +94,20 @@ export function WorkoutDetailPage() {
       <Box sx={{ mt: 2.5, display: 'flex', flexDirection: 'column', gap: 2 }}>
         {detail.exercises.map((entry) => (
           <GlassTile key={entry.workoutExerciseId} sx={{ p: 1.5 }}>
-            <ButtonBase
-              onClick={() => setSelected(entry.exercise)}
-              sx={{ fontWeight: 600, color: 'primary.main' }}
-            >
-              {entry.exercise.name}
-              {prSet.has(entry.exercise._id) && ' 🏆'}
-            </ButtonBase>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+              <ButtonBase
+                onClick={() => setSelected(entry.exercise)}
+                sx={{ minWidth: 0, textAlign: 'left', fontWeight: 600, color: 'primary.main' }}
+              >
+                {entry.exercise.name}
+                {prSet.has(entry.exercise._id) && ' 🏆'}
+              </ButtonBase>
+              <ExercisePhoto
+                workoutExerciseId={entry.workoutExerciseId}
+                photo={entry.photo}
+                name={entry.exercise.name}
+              />
+            </Box>
             <Table size="small" sx={{ mt: 1 }}>
               <TableHead>
                 <TableRow>

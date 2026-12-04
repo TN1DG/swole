@@ -438,6 +438,10 @@ export default defineSchema({
     workoutId: v.id('workouts'),
     exerciseId: v.id('exercises'),
     position: v.number(),
+    // See convex/workoutPhotos.ts. Set together or not at all.
+    photoStorageId: v.optional(v.id('_storage')),
+    photoWidth: v.optional(v.number()),
+    photoHeight: v.optional(v.number()),
   })
     .index('by_workout', ['workoutId'])
     .index('by_exercise', ['exerciseId']),
