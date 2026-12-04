@@ -80,7 +80,11 @@ export function ExercisesTab({ initialFavoritesOnly = false }: { initialFavorite
           sx={groupFilter === null ? undefined : { bgcolor: 'surface2.main', color: 'text.secondary' }}
         />
         <Chip
-          icon={favoritesOnly ? <HeartFilledIcon size={16} /> : <HeartOutlineIcon size={16} />}
+          icon={
+            <Box component="span" sx={{ display: 'flex', pl: 0.5 }}>
+              {favoritesOnly ? <HeartFilledIcon size={16} /> : <HeartOutlineIcon size={16} />}
+            </Box>
+          }
           label="Favorites"
           clickable
           onClick={() => setFavoritesOnly((v) => !v)}

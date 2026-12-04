@@ -63,6 +63,8 @@ export const buildTheme = (preset: ThemePreset) => createTheme({
       },
     },
     MuiTypography: {
+      // h4 is how every page titles itself, so it's the page's one h1.
+      defaultProps: { variantMapping: { h4: 'h1', h5: 'h2', h6: 'h3' } },
       styleOverrides: {
         // MUI 9 no longer understands palette paths as a `color` (only names
         // like "textSecondary") and silently ignores them, which left muted
