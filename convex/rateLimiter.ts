@@ -58,17 +58,12 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
   // stop a script from firing requests as fast as the network allows.
   sendFriendRequest: { kind: 'token bucket', rate: 10, period: MINUTE, capacity: 5 },
 
-  // Gym pings, keyed by caller userId. The "one pending ping per friend"
-  // rule (convex/pings.ts) limits standing spam, not send rate.
-  pingSend: { kind: 'token bucket', rate: 10, period: MINUTE, capacity: 5 },
-
   // Challenge proposals, keyed by caller userId.
   challengePropose: { kind: 'token bucket', rate: 10, period: MINUTE, capacity: 5 },
   // Create/join/leave/kick/rename/rotate. Joining also guesses at invite
   // codes, so this is the enumeration ceiling for those too.
   clanWrite: { kind: 'token bucket', rate: 10, period: MINUTE, capacity: 5 },
-  // A clan ping can notify up to 19 people at once, so it's rationed harder
-  // than a 1:1 ping.
+  // A clan ping can notify up to 19 people at once, so it's rationed hard.
   clanPing: { kind: 'token bucket', rate: 5, period: 60 * MINUTE, capacity: 3 },
 
   // Feature request submissions, keyed by caller userId. featureRequestsPerUser
@@ -80,7 +75,7 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
   // just stops a script from hammering the mutation.
   workoutFeedbackSubmit: { kind: 'token bucket', rate: 10, period: MINUTE, capacity: 5 },
 
-  // Chat messages, keyed by sender. Deliberately looser than pings and
+  // Chat messages, keyed by sender. Deliberately looser than
   // challenges: those are one-off events, whereas a real back-and-forth
   // conversation fires several messages a minute and shouldn't feel throttled.
   messageSend: { kind: 'token bucket', rate: 30, period: MINUTE, capacity: 15 },

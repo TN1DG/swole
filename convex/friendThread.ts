@@ -7,20 +7,19 @@ import { areFriends } from './friendships'
 import { publicIdentity } from './identity'
 import { LIMITS } from './validation'
 import { latestIncomingMessageAt, latestMessageBetween, messagesBetween } from './messages'
-import { latestIncomingPingAt, latestPingBetween, pingsBetween } from './pings'
 import { challengesBetween, myChallengesRaw, pickLatestChallenge } from './challenges'
 
-// Newest N entries across all three kinds, when the client doesn't ask for more.
+// Newest N entries across both kinds, when the client doesn't ask for more.
 // Scrolling up asks for more by raising `limit`, up to LIMITS.threadEntriesMax.
 const THREAD_ENTRIES = 60
 
 // No friendship gate on reads here: every source query is scoped to the
 // (me, them) pair, so a non-friend simply gets an empty thread. Writing
-// (messages.send, pings.send, challenges.propose) is where the gate lives.
+// (messages.send, challenges.propose) is where the gate lives.
 
 /**
- * One chronological thread mixing chat messages, gym pings, and challenge
- * status — the three things that happen between two friends.
+ * One chronological thread mixing chat messages and challenge
+ * status — the two things that happen between two friends.
  *
  * Challenges appear as a SINGLE entry showing their current status, not one
  * entry per propose/accept/resolve transition (there's no event log to build
@@ -40,9 +39,8 @@ export const getThread = query({
       LIMITS.threadEntriesMax,
     )
 
-    const [rawMessages, pings, challenges] = await Promise.all([
+    const [rawMessages, challenges] = await Promise.all([
       messagesBetween(ctx, userId, args.friendUserId, limit),
-      pingsBetween(ctx, userId, args.friendUserId),
       challengesBetween(ctx, userId, args.friendUserId),
     ])
 
@@ -70,13 +68,6 @@ export const getThread = query({
             isMine: r.userId === userId,
           })),
         },
-      })),
-      ...pings.map((p) => ({
-        type: 'ping' as const,
-        key: p._id as string,
-        ts: p.sentAt,
-        isMine: p.isMine,
-        ping: p,
       })),
       ...challenges.map((c) => ({
         type: 'challenge' as const,
@@ -167,9 +158,8 @@ export const unreadFriendIds = query({
 
     const flags = await Promise.all(
       friendships.map(async (f) => {
-        const [lastMessageAt, lastPingAt, read] = await Promise.all([
+        const [lastMessageAt, read] = await Promise.all([
           latestIncomingMessageAt(ctx, userId, f.friendId),
-          latestIncomingPingAt(ctx, userId, f.friendId),
           ctx.db
             .query('threadReads')
             .withIndex('by_user_friend', (q) =>
@@ -177,8 +167,7 @@ export const unreadFriendIds = query({
             )
             .unique(),
         ])
-        const latestIncoming = Math.max(lastMessageAt, lastPingAt)
-        const unread = latestIncoming > (read?.lastReadAt ?? 0)
+        const unread = lastMessageAt > (read?.lastReadAt ?? 0)
         return unread ? f.friendId : null
       }),
     )
@@ -189,14 +178,14 @@ export const unreadFriendIds = query({
 
 /**
  * The single most recent thing that happened between me and each friend —
- * a message, a ping, or a challenge update, whichever is newest — for the
+ * a message or a challenge update, whichever is newest — for the
  * one-line activity preview under a friend's name on the Friends list.
  *
  * Deliberately separate from myFriends for the same reason as
  * unreadFriendIds: myFriends is loaded by screens that don't need this.
  *
- * Cheap by construction: the message/ping lookups are two indexed point
- * reads each (see latestMessageBetween/latestPingBetween), and the
+ * Cheap by construction: the message lookup is two indexed point reads
+ * (see latestMessageBetween), and the
  * challenge fetch is hoisted out of the per-friend loop — myChallengesRaw
  * runs once for the caller, then pickLatestChallenge filters/ranks it in
  * memory per friend for free, rather than re-querying per friend the way a
@@ -217,15 +206,11 @@ export const lastActivity = query({
 
     const entries = await Promise.all(
       friendships.map(async (f) => {
-        const [message, ping] = await Promise.all([
-          latestMessageBetween(ctx, userId, f.friendId),
-          latestPingBetween(ctx, userId, f.friendId),
-        ])
+        const message = await latestMessageBetween(ctx, userId, f.friendId)
         const challenge = pickLatestChallenge(myChallenges, userId, f.friendId)
 
         const candidates = [
           message && { ...message, kind: 'message' as const },
-          ping && { ...ping, kind: 'ping' as const },
           challenge && { ...challenge, kind: 'challenge' as const },
         ].filter((c): c is NonNullable<typeof c> => c !== null && c !== undefined)
 

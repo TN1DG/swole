@@ -2,7 +2,6 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { useQuery } from 'convex/react'
 import { Badge, Box, useTheme } from '@mui/material'
 import { api } from '../../convex/_generated/api'
-import { PingAckBanner } from './PingAckBanner'
 import { NotificationsBanner } from './NotificationsBanner'
 import { AppShell } from './AppShell'
 import { Avatar } from './Avatar'
@@ -30,7 +29,7 @@ export function AppLayout() {
   const profile = useQuery(api.profiles.getMine)
   // Drives the header bell's unread dot — same query the in-page banner
   // already subscribes to, so this doesn't add a new round trip either.
-  const unreadNotifications = useQuery(api.notifications.listUnread)
+  const unreadNotifications = useQuery(api.notifications.listUnread, { includeTraining: true })
   // So a new message is noticed from anywhere in the app, not only on Friends.
   const unreadChats = useQuery(api.friendThread.unreadFriendIds)
   const keyboardOpen = useKeyboardOpen()
@@ -141,7 +140,6 @@ export function AppLayout() {
           pb: 2,
         }}
       >
-        <PingAckBanner />
         <NotificationsBanner />
         <WhatsNewGate />
         <Outlet />

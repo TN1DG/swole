@@ -3,7 +3,7 @@ import { paginationOptsValidator } from 'convex/server'
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/server'
 import { requireWriter } from './rateLimiter'
-import type { Id } from './_generated/dataModel'
+import type { Doc, Id } from './_generated/dataModel'
 import { publicIdentity } from './identity'
 import { queuePush, type PushPayload } from './push'
 
@@ -14,8 +14,7 @@ const MAX_UNREAD = 20
 export type NotificationKind =
   | 'friend_request_received'
   | 'friend_request_accepted'
-  | 'ping_received'
-  | 'workout_finished_after_ping'
+  | 'friend_training'
   | 'post_liked'
   | 'post_commented'
   | 'post_reposted'
@@ -52,15 +51,12 @@ function pushFor(args: {
       return { title: `${who} sent you a friend request`, url: '/friends?tab=chats' }
     case 'friend_request_accepted':
       return { title: `${who} accepted your friend request`, url: '/friends?tab=chats' }
-    case 'ping_received':
+    case 'friend_training':
       return {
-        title: `${who} pinged you 🏋️`,
-        body: 'Hold them accountable',
-        url: `/friends/${fromUserId}/chat`,
-        tag: `ping-${fromUserId}`,
+        title: `${who} is in the gym 💪`,
+        url: `/friends/${fromUserId}`,
+        tag: `training-${fromUserId}`,
       }
-    case 'workout_finished_after_ping':
-      return { title: `${who} won the battle 🏆`, url: '/notifications' }
     // One notification per post and kind: a busy post updates its count instead of
     // filling someone's lock screen.
     case 'post_liked':
@@ -99,8 +95,7 @@ async function pushNotice(
  * the surrounding action rolls back, so does its notification.
  *
  * Callers should treat this as best-effort and not let it block the real
- * work (see workouts.ts's finish, which already wraps its ping-linking in a
- * try/catch for exactly that reason).
+ * work.
  */
 export async function notify(
   ctx: MutationCtx,
@@ -108,7 +103,6 @@ export async function notify(
     userId: Id<'users'>
     kind: NotificationKind
     fromUserId: Id<'users'>
-    pingId?: Id<'gymPings'>
     workoutId?: Id<'workouts'>
     postId?: Id<'posts'>
     /**
@@ -149,7 +143,6 @@ export async function notify(
     kind: args.kind,
     fromUserId: args.fromUserId,
     createdAt: Date.now(),
-    ...(args.pingId !== undefined && { pingId: args.pingId }),
     ...(args.workoutId !== undefined && { workoutId: args.workoutId }),
     ...(args.postId !== undefined && { postId: args.postId }),
   })
@@ -182,33 +175,51 @@ export async function markHandled(
   }
 }
 
+// Notices that can be shown. Retired kinds never are, and training alerts only to
+// a client that says it knows them: an older cached shell crashes on a kind it has
+// no wording for.
+type ShownNotice = Doc<'notifications'> & { kind: NotificationKind }
+
+const includeTrainingArg = { includeTraining: v.optional(v.boolean()) }
+
+function hiddenKinds(includeTraining: boolean | undefined): Doc<'notifications'>['kind'][] {
+  return [
+    'ping_received',
+    'workout_finished_after_ping',
+    ...(includeTraining ? [] : ['friend_training' as const]),
+  ]
+}
+
+async function describeNotice(ctx: QueryCtx, notice: ShownNotice) {
+  return {
+    _id: notice._id,
+    kind: notice.kind,
+    fromUserId: notice.fromUserId,
+    fromName: await senderName(ctx, notice.fromUserId),
+    createdAt: notice.createdAt,
+    workoutId: notice.workoutId ?? null,
+    postId: notice.postId ?? null,
+    othersCount: (notice.count ?? 1) - 1,
+  }
+}
+
 // Every unread notification for the caller, newest first, with the sender's
 // display name resolved for the banner copy.
 export const listUnread = query({
-  args: {},
-  handler: async (ctx) => {
+  args: includeTrainingArg,
+  handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx)
     if (userId === null) return []
 
+    const hidden = hiddenKinds(args.includeTraining)
     const unread = await ctx.db
       .query('notifications')
       .withIndex('by_user_readAt', (q) => q.eq('userId', userId).eq('readAt', undefined))
       .order('desc')
+      .filter((q) => q.and(...hidden.map((kind) => q.neq(q.field('kind'), kind))))
       .take(MAX_UNREAD)
 
-    return Promise.all(
-      unread.map(async (notification) => ({
-        _id: notification._id,
-        kind: notification.kind,
-        fromUserId: notification.fromUserId,
-        fromName: await senderName(ctx, notification.fromUserId),
-        createdAt: notification.createdAt,
-        pingId: notification.pingId ?? null,
-        workoutId: notification.workoutId ?? null,
-        postId: notification.postId ?? null,
-        othersCount: (notification.count ?? 1) - 1,
-      })),
-    )
+    return Promise.all(unread.map((n) => describeNotice(ctx, n as ShownNotice)))
   },
 })
 
@@ -218,30 +229,25 @@ export const listUnread = query({
 // three at a time and has no overflow, so likes and comments would otherwise
 // push friend requests off the only surface that ever displays them.
 export const listRecent = query({
-  args: { paginationOpts: paginationOptsValidator },
+  args: { paginationOpts: paginationOptsValidator, ...includeTrainingArg },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx)
     if (userId === null) return { page: [], isDone: true, continueCursor: '' }
 
-    // The userId prefix of by_user_readAt, so this covers read and unread.
+    const hidden = hiddenKinds(args.includeTraining)
+    // Not by_user_readAt: that orders by when things were read, which put
+    // everything unread after everything read.
     const result = await ctx.db
       .query('notifications')
-      .withIndex('by_user_readAt', (q) => q.eq('userId', userId))
+      .withIndex('by_userId', (q) => q.eq('userId', userId))
       .order('desc')
+      .filter((q) => q.and(...hidden.map((kind) => q.neq(q.field('kind'), kind))))
       .paginate(args.paginationOpts)
 
     const page = await Promise.all(
-      result.page.map(async (notification) => ({
-        _id: notification._id,
-        kind: notification.kind,
-        fromUserId: notification.fromUserId,
-        fromName: await senderName(ctx, notification.fromUserId),
-        createdAt: notification.createdAt,
-        readAt: notification.readAt ?? null,
-        pingId: notification.pingId ?? null,
-        workoutId: notification.workoutId ?? null,
-        postId: notification.postId ?? null,
-        othersCount: (notification.count ?? 1) - 1,
+      result.page.map(async (n) => ({
+        ...(await describeNotice(ctx, n as ShownNotice)),
+        readAt: n.readAt ?? null,
       })),
     )
     return { ...result, page }

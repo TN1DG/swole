@@ -23,7 +23,6 @@ vi.mock('convex/react', async () => {
 // Each carries its own Convex subscriptions and business logic that's out of
 // scope here — stubbed out so this file only exercises AppLayout's own
 // header/nav, in particular the new notification-bell badge.
-vi.mock('./PingAckBanner', () => ({ PingAckBanner: () => null }))
 vi.mock('./NotificationsBanner', () => ({ NotificationsBanner: () => null }))
 vi.mock('../features/releases/WhatsNewDialog', () => ({ WhatsNewGate: () => null }))
 

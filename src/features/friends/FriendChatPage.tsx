@@ -55,7 +55,6 @@ export function FriendChatPage() {
   const friends = useQuery(api.friends.myFriends)
   const friendReadAt = useQuery(api.friendThread.friendReadAt, { friendUserId: friendId })
   const partnerName = useQuery(api.friendThread.partnerName, { friendUserId: friendId })
-  const sendPing = useMutation(api.pings.send)
   const markRead = useMutation(api.friendThread.markRead)
   const toggleReaction = useMutation(api.messages.toggleReaction)
   const setTyping = useMutation(api.presence.setTyping)
@@ -77,11 +76,7 @@ export function FriendChatPage() {
   const [presence, setPresence] = useState<FriendPresence>(OFFLINE)
   const [composingChallenge, setComposingChallenge] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [pingFlareKey, setPingFlareKey] = useState(0)
   const [viewingImage, setViewingImage] = useState<string | null>(null)
-
-  const hasPendingOutgoingPing =
-    thread?.some((e) => e.type === 'ping' && e.isMine && e.ping.acknowledgedAt === null) ?? false
 
   // Only one can be open at a time, so don't offer what the server would refuse.
   const hasOpenChallenge =
@@ -176,16 +171,8 @@ export function FriendChatPage() {
       ) : (
         <Composer
           disabled={friend === undefined}
-          canPing={!hasPendingOutgoingPing}
           canChallenge={!hasOpenChallenge}
-          pingFlareKey={pingFlareKey}
           onSend={send}
-          onPing={() =>
-            void run(async () => {
-              await sendPing({ toUserId: friendId })
-              setPingFlareKey((k) => k + 1)
-            })
-          }
           onChallenge={() => setComposingChallenge(true)}
           onTypingChange={(typing) => void setTyping({ friendUserId: friendId, typing })}
         />

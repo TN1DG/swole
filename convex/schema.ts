@@ -108,6 +108,11 @@ export default defineSchema({
     themePreset: v.optional(v.string()),
     // Chat notifications say who but not what, for a more private lock screen.
     pushHideMessageText: v.optional(v.boolean()),
+    // Training alerts (convex/trainingAlerts.ts). Absent means on.
+    shareTrainingAlerts: v.optional(v.boolean()),
+    receiveTrainingAlerts: v.optional(v.boolean()),
+    // When friends were last told this user is training; the cooldown's clock.
+    lastTrainingAlertAt: v.optional(v.number()),
     // When this user last joined (or founded) a clan. A clan's CP counts what
     // its CURRENT members earned this month, so your month's points move with
     // you — this caps that at one clan per calendar month (see convex/clans.ts).
@@ -341,7 +346,8 @@ export default defineSchema({
     .index('by_userId_and_clanId', ['userId', 'clanId'])
     .index('by_clanId', ['clanId']),
 
-  // Snapchat-style accountability pings between friends.
+  // Retired: friend pings became training alerts. Nothing reads or writes these
+  // rows any more except account deletion. See convex/pings.ts.
   gymPings: defineTable({
     fromUserId: v.id('users'),
     toUserId: v.id('users'),
@@ -405,6 +411,8 @@ export default defineSchema({
     // SUM of this field over a date range, so a rank can never disagree with
     // the balance it came from. Only points.ts:reconcileWeek may write it.
     pointsAwarded: v.optional(v.number()),
+    // Set once it's been decided whether to tell friends about this session.
+    friendsAlertedAt: v.optional(v.number()),
   })
     .index('by_owner', ['ownerId'])
     // Every scoring read is "this owner, this date range". Prefix-usable, so
@@ -519,15 +527,17 @@ export default defineSchema({
 
   // In-app notifications. convex/push.ts also sends most of these to devices.
   // One generalized table rather than a bespoke reactive query per feature,
-  // which is the pattern friends.ts/pings.ts grew organically and which
+  // which is the pattern friends.ts grew organically and which
   // doesn't scale to a cross-cutting concern like this.
   notifications: defineTable({
     userId: v.id('users'), // recipient
     kind: v.union(
       v.literal('friend_request_received'),
       v.literal('friend_request_accepted'),
+      v.literal('friend_training'),
+      // Retired with pings; old rows only, hidden from every query.
       v.literal('ping_received'),
-      v.literal('workout_finished_after_ping'), // "X won the battle"
+      v.literal('workout_finished_after_ping'),
       v.literal('post_liked'),
       v.literal('post_commented'),
       v.literal('post_reposted'),
@@ -547,6 +557,10 @@ export default defineSchema({
     // Serves both "my unread" (eq userId + eq readAt undefined) and
     // "all mine" (userId prefix only, for account deletion).
     .index('by_user_readAt', ['userId', 'readAt'])
+    // The inbox, in the order things happened.
+    .index('by_userId', ['userId'])
+    // Retiring a session's training alerts when it ends.
+    .index('by_workoutId', ['workoutId'])
     // Only used by account deletion, to clear the notices a departing user
     // left in other people's banners (which would otherwise render as
     // "Someone" once their user document is gone).

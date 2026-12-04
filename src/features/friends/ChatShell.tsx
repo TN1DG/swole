@@ -128,7 +128,7 @@ export function ChatShell({
         description={
           confirming === 'remove'
             ? "You'll disappear from each other's friends list and leaderboard. You can send a new request any time."
-            : "Neither of you will be able to message, ping or challenge the other, and their posts are hidden from you. They aren't told."
+            : "Neither of you will be able to message or challenge the other, and their posts are hidden from you. They aren't told."
         }
         confirmLabel={confirming === 'remove' ? 'Remove' : 'Block'}
         destructive

@@ -14,13 +14,6 @@ export function formatLastActivity(activity: Activity): { icon: string | null; t
     }
   }
 
-  if (activity.kind === 'ping') {
-    if (activity.isMine) {
-      return { icon: '🏋️', text: activity.acknowledged ? 'Held accountable' : 'You pinged them' }
-    }
-    return { icon: '🏋️', text: activity.acknowledged ? 'You held them accountable' : 'Pinged you' }
-  }
-
   // challenge
   if (activity.status === 'pending') {
     return { icon: '⚔️', text: activity.isMine ? 'Challenge sent' : 'New challenge' }

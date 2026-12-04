@@ -24,6 +24,7 @@ import { SwoleCoin } from '../../components/SwoleCoin'
 import { AvatarUploadDialog } from './AvatarUploadDialog'
 import { ThemePicker } from './ThemePicker'
 import { PushSettingsCard } from '../notifications/PushSettingsCard'
+import { TrainingAlertsCard } from '../notifications/TrainingAlertsCard'
 import { useSignOutCleanup } from '../notifications/usePushNotifications'
 import { useAvatarPicker } from './useAvatarPicker'
 import { WhatsNewDialog } from '../releases/WhatsNewDialog'
@@ -217,6 +218,7 @@ export function ProfilePage() {
 
       <ThemePicker />
       <PushSettingsCard />
+      <TrainingAlertsCard />
 
       <GlassCard sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 2 }}>
         <ConsistencyRing streakWeeks={profile!.streakWeeks} size={52} />

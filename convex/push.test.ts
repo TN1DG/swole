@@ -264,16 +264,18 @@ describe('queuePush', () => {
 })
 
 describe('notices become pushes', () => {
-  it('covers a ping, opening the chat', async () => {
+  it('covers a friend training, opening their page', async () => {
     const t = createBackend()
     const { alice, bob } = await twoFriends(t)
     await bob.user.mutation(api.push.subscribe, subscription())
 
-    await alice.user.mutation(api.pings.send, { toUserId: bob.userId })
+    const workoutId = await alice.user.mutation(api.workouts.start, {})
+    await t.mutation(internal.trainingAlerts.fanOut, { workoutId, cursor: null })
 
     expect((await queued(t))[0]!.payload).toMatchObject({
-      title: 'alice pinged you 🏋️',
-      url: `/friends/${alice.userId}/chat`,
+      title: 'alice is in the gym 💪',
+      url: `/friends/${alice.userId}`,
+      tag: `training-${alice.userId}`,
     })
   })
 

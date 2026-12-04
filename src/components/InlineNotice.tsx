@@ -3,7 +3,7 @@ import { Box, IconButton } from '@mui/material'
 import { GlassCard } from './GlassCard'
 
 // Shared shell for a dismissible, single-line notice banner — replaces the
-// identical markup previously duplicated between PingAckBanner and
+// identical markup previously duplicated between an earlier banner and
 // FirstVisitTip. `action` is an optional call-to-action button rendered
 // before the dismiss (✕) button.
 export function InlineNotice({
