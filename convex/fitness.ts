@@ -1,6 +1,28 @@
 // Pure fitness math, shared by backend (PR computation) and frontend (live flags).
 
 // Estimated one-rep max (Epley formula). For a single rep the lift IS the max.
+// The names `start` gives a workout, which finishing may replace with a better one.
+// A routine's name or one you typed is never replaced.
+export const AUTO_WORKOUT_NAME = /^(Morning|Afternoon|Evening|Night) Workout$/
+
+/**
+ * A name from the muscles trained, by working sets: "Chest & Triceps", "Legs",
+ * or "Full Body" when nothing dominates. Null when there's nothing to go on.
+ */
+export function nameFromMuscles(setsByMuscle: Record<string, number>): string | null {
+  const groups = Object.entries(setsByMuscle)
+    .filter(([group, sets]) => sets > 0 && group !== 'Other')
+    .sort((a, b) => b[1] - a[1])
+  const total = groups.reduce((sum, [, sets]) => sum + sets, 0)
+  if (total === 0) return null
+  const main = groups.filter(([, sets]) => sets / total >= 0.25)
+  if (main.length === 0 || groups.length >= 4 && main.reduce((s, [, n]) => s + n, 0) / total < 0.6) return 'Full Body'
+  return main
+    .slice(0, 2)
+    .map(([group]) => group)
+    .join(' & ')
+}
+
 export function epley1rm(weightKg: number, reps: number): number {
   if (weightKg <= 0 || reps <= 0) return 0
   if (reps === 1) return weightKg

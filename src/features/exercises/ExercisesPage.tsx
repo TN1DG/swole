@@ -65,8 +65,8 @@ export function ExercisesTab({ initialFavoritesOnly = false }: { initialFavorite
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search exercises…"
-          fullWidth
-        />
+          fullWidth slotProps={{ htmlInput: { 'aria-label': 'Search exercises' } }}
+/>
       </Box>
 
       {/* Muscle group + favorites filter chips */}
@@ -173,7 +173,7 @@ export function ExercisesTab({ initialFavoritesOnly = false }: { initialFavorite
                       <Chip
                         label="Custom"
                         size="small"
-                        sx={{ flexShrink: 0, bgcolor: 'rgb(var(--color-accent-rgb) / 0.2)', color: 'primary.main' }}
+                        sx={{ flexShrink: 0, bgcolor: 'rgb(var(--color-accent-rgb) / 0.2)', color: 'primary.light' }}
                       />
                     )}
                   </Box>

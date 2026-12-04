@@ -100,8 +100,8 @@ export function RoutineEditor({ initial, onClose }: Props) {
         onChange={(e) => setName(e.target.value)}
         placeholder="Routine name (e.g. Push Day)"
         fullWidth
-        sx={{ mt: 2 }}
-      />
+        sx={{ mt: 2 }} slotProps={{ htmlInput: { 'aria-label': 'Routine name' } }}
+/>
 
       <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
         {exercises.map((entry, i) => (

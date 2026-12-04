@@ -102,7 +102,7 @@ export function FriendsPage() {
         <IconButton
           aria-label={adding ? 'Close add friend' : 'Add a friend'}
           aria-expanded={adding}
-          sx={{ width: 44, height: 44, color: 'primary.main' }}
+          sx={{ width: 44, height: 44, color: 'primary.light' }}
           onClick={() => setAddOpen(!adding)}
         >
           {adding ? <CloseIcon size={22} /> : <PlusIcon size={22} />}

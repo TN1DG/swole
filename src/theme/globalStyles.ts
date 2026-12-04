@@ -1,5 +1,5 @@
 import type { CSSObject } from '@mui/material/styles'
-import { hexToRgbChannels, type ThemePreset } from './presets'
+import { hexToRgbChannels, readableAccent, type ThemePreset } from './presets'
 import { fixedTokens } from './tokens'
 
 // Re-published as plain CSS custom properties for consumers that can't read
@@ -25,6 +25,7 @@ export const buildGlobalStyles = (preset: ThemePreset): CSSObject => ({
     '--color-text': preset.text,
     '--color-muted': preset.muted,
     '--color-accent': preset.accent,
+    '--color-accent-text': readableAccent(preset),
     '--color-accent-fg': preset.accentFg,
     '--color-success': fixedTokens.success,
     '--color-pr': fixedTokens.pr,

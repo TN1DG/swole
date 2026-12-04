@@ -24,7 +24,7 @@ const tabs = [
 
 export function AppLayout() {
   const theme = useTheme()
-  const activeColor = theme.palette.primary.main
+  const activeColor = theme.palette.primary.light
   const mutedColor = theme.palette.text.secondary
   // Already subscribed to on most screens, so this is a cache hit rather
   // than an extra round trip.
@@ -69,7 +69,7 @@ export function AppLayout() {
             fontWeight: 900,
             textTransform: 'uppercase',
             letterSpacing: '0.15em',
-            color: 'primary.main',
+            color: 'primary.light',
           }}
         >
           SWOLE

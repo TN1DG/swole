@@ -2,7 +2,7 @@ import { v, ConvexError } from 'convex/values'
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/server'
 import type { Doc, Id } from './_generated/dataModel'
-import { beatsRecord, epley1rm, utcWeekIndex } from './fitness'
+import { AUTO_WORKOUT_NAME, beatsRecord, epley1rm, nameFromMuscles, utcWeekIndex } from './fitness'
 import { assertRange, cleanName, LIMITS } from './validation'
 import { reconcileWeek } from './points'
 import { requireWriter } from './rateLimiter'
@@ -358,6 +358,7 @@ export const finish = mutation({
     let prCount = 0
     let exerciseCount = 0
 
+    const setsByMuscle: Record<string, number> = {}
     for (const we of await exercisesOf(ctx, args.workoutId)) {
       const sets = await setsOf(ctx, we._id)
 
@@ -372,6 +373,10 @@ export const finish = mutation({
       }
       exerciseCount++
       completedSetCount += completed.length
+      const muscle = (await ctx.db.get(we.exerciseId))?.muscleGroup
+      if (muscle) {
+        setsByMuscle[muscle] = (setsByMuscle[muscle] ?? 0) + completed.filter((s) => !s.isWarmup).length
+      }
 
       // To-failure sets logged without reps get an estimate, so they still
       // count toward volume. Done here rather than when the set is ticked so
@@ -448,8 +453,10 @@ export const finish = mutation({
 
     // Stamp the scoring fields before anything reads them back — reconcileWeek
     // below re-reads this row through the index.
+    const muscleName = AUTO_WORKOUT_NAME.test(workout.name) ? nameFromMuscles(setsByMuscle) : null
     await ctx.db.patch(args.workoutId, {
       endedAt: now,
+      ...(muscleName && { name: muscleName }),
       volumeKg: totalVolumeKg,
       setCount: completedSetCount,
       prCount,

@@ -156,8 +156,8 @@ export function SignInPage({ initialStep = 'signIn' }: { initialStep?: 'signIn' 
               required
               autoComplete="email"
               placeholder="Email"
-              fullWidth
-            />
+              fullWidth slotProps={{ htmlInput: { 'aria-label': 'Email' } }}
+/>
             <TextField
               name="password"
               type="password"
@@ -165,7 +165,7 @@ export function SignInPage({ initialStep = 'signIn' }: { initialStep?: 'signIn' 
               autoComplete={step === 'signIn' ? 'current-password' : 'new-password'}
               placeholder="Password (min. 8 characters)"
               fullWidth
-              slotProps={{ htmlInput: { minLength: 8 } }}
+              slotProps={{ htmlInput: { 'aria-label': 'Password', minLength: 8 } }}
             />
 
             {/* Sign-up only: signing in to an existing account isn't the
@@ -224,7 +224,8 @@ export function SignInPage({ initialStep = 'signIn' }: { initialStep?: 'signIn' 
             hidden={cannotReset}
             onSubmit={handleForgotPassword}
             sx={{ mt: 4, display: cannotReset ? 'none' : 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <TextField name="email" type="email" required autoComplete="email" placeholder="Email" fullWidth />
+            <TextField name="email" type="email" required autoComplete="email" placeholder="Email" fullWidth slotProps={{ htmlInput: { 'aria-label': 'Email' } }}
+/>
 
             {error && (
               <Typography variant="body2" color="error">
@@ -263,7 +264,7 @@ export function SignInPage({ initialStep = 'signIn' }: { initialStep?: 'signIn' 
               required
               placeholder="6-digit code"
               fullWidth
-              slotProps={{ htmlInput: { inputMode: 'numeric', style: { textAlign: 'center', letterSpacing: '0.3em', fontSize: '1.125rem' } } }}
+              slotProps={{ htmlInput: { 'aria-label': 'Reset code', inputMode: 'numeric', style: { textAlign: 'center', letterSpacing: '0.3em', fontSize: '1.125rem' } } }}
             />
             <TextField
               value={newPassword}
@@ -273,7 +274,7 @@ export function SignInPage({ initialStep = 'signIn' }: { initialStep?: 'signIn' 
               autoComplete="new-password"
               placeholder="New password (min. 8 characters)"
               fullWidth
-              slotProps={{ htmlInput: { minLength: 8 } }}
+              slotProps={{ htmlInput: { 'aria-label': 'New password', minLength: 8 } }}
             />
 
             {error && (

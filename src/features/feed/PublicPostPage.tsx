@@ -39,7 +39,7 @@ export function PublicPostPage() {
 
   return (
     <Box sx={{ maxWidth: 480, mx: 'auto', px: 2, py: 3, minHeight: '100svh' }}>
-      <Box sx={{ mb: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, color: 'primary.main' }}>
+      <Box sx={{ mb: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, color: 'primary.light' }}>
         <BarbellIcon size={22} />
         <Typography component="span" sx={{ fontWeight: 900, letterSpacing: '0.2em', textTransform: 'uppercase' }}>
           Swole

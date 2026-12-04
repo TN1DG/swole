@@ -562,3 +562,33 @@ describe('to-failure sets', () => {
     await user.mutation(api.workouts.cancel, { workoutId })
   })
 })
+
+describe('naming a finished workout', () => {
+  async function finishWith(name: string | null, muscles: string[]) {
+    const t = createBackend()
+    const userId = await createUser(t, 'alice')
+    const user = asUser(t, userId)
+    const workoutId = await user.mutation(api.workouts.start, { localHour: 9 })
+    if (name) await user.mutation(api.workouts.rename, { workoutId, name })
+    for (const [i, muscle] of muscles.entries()) {
+      const exerciseId = await t.run(async (ctx) =>
+        ctx.db.insert('exercises', { name: `Lift ${i}`, muscleGroup: muscle, isCustom: false }),
+      )
+      await user.mutation(api.workouts.addExercise, { workoutId, exerciseId })
+    }
+    const active = await user.query(api.workouts.getActive, {})
+    for (const entry of active!.exercises) {
+      await user.mutation(api.workouts.updateSet, { setId: entry.sets[0]!._id, weightKg: 50, reps: 5, completed: true })
+    }
+    await user.mutation(api.workouts.finish, { workoutId })
+    return (await t.run(async (ctx) => ctx.db.get(workoutId)))!.name
+  }
+
+  it('names it from what was trained', async () => {
+    expect(await finishWith(null, ['Chest', 'Chest', 'Triceps'])).toBe('Chest & Triceps')
+  })
+
+  it('keeps a name you chose', async () => {
+    expect(await finishWith('Push Day', ['Chest', 'Triceps'])).toBe('Push Day')
+  })
+})

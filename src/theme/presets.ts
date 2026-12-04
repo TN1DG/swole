@@ -108,6 +108,32 @@ export function presetFor(id: string | null | undefined): ThemePreset {
 }
 
 // "#c1541f" -> "193 84 31", the form `rgb(var(--x) / 0.4)` needs.
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+  return 0.2126 * lin(r!) + 0.7152 * lin(g!) + 0.0722 * lin(b!)
+}
+
+export function contrastRatio(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi! + 0.05) / (lo! + 0.05)
+}
+
+/**
+ * The accent, lightened just enough to read as text on the theme's cards (WCAG AA,
+ * 4.5:1). Buttons and fills keep the real accent; this is for words and icons.
+ */
+export function readableAccent(preset: Pick<ThemePalette, 'accent' | 'surface2'>): string {
+  const channels = [1, 3, 5].map((i) => parseInt(preset.accent.slice(i, i + 2), 16))
+  for (let mix = 0; mix <= 1; mix += 0.04) {
+    const hex =
+      '#' + channels.map((c) => Math.round(c + (255 - c) * mix).toString(16).padStart(2, '0')).join('')
+    // surface2 is the lightest background text sits on.
+    if (contrastRatio(hex, preset.surface2) >= 4.5) return hex
+  }
+  return '#ffffff'
+}
+
 export function hexToRgbChannels(hex: string): string {
   const n = parseInt(hex.slice(1), 16)
   return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`

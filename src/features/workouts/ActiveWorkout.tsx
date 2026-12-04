@@ -122,7 +122,7 @@ export function ActiveWorkout({ workout, onFinished }: Props) {
       {/* Header: name + live stats, finish/cancel */}
       <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
         <Box>
-          <Typography variant="h5" sx={{ fontWeight: 'bold' }}>
+          <Typography variant="h5" component="h1" sx={{ fontWeight: 'bold' }}>
             {workout.name}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontVariantNumeric: 'tabular-nums' }}>
@@ -335,7 +335,7 @@ function ExerciseCard({
             textAlign: 'left',
             whiteSpace: 'normal',
             fontWeight: 600,
-            color: 'primary.main',
+            color: 'primary.light',
           }}
         >
           {entry.exercise.name}
