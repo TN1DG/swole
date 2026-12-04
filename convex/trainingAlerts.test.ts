@@ -164,6 +164,45 @@ describe('training alerts', () => {
   })
 })
 
+describe('"in the gym now" on a friend\'s page', () => {
+  const since = async (viewer: Person, who: Person) =>
+    (await viewer.user.query(api.friends.friendWorkouts, { userId: who.userId }))?.trainingSince
+
+  it('shows from the first set until the workout ends', async () => {
+    const t = createBackend()
+    const { alice, bob } = await twoFriends(t)
+    const workoutId = await startWorkout(t, alice)
+    expect(await since(bob, alice)).toBeNull()
+    await completeSet(t, alice)
+    expect(await since(bob, alice)).toEqual(expect.any(Number))
+    await alice.user.mutation(api.workouts.finish, { workoutId })
+    await settle(t)
+    expect(await since(bob, alice)).toBeNull()
+  })
+
+  it('is hidden by the switch, by a block, and from a public viewer', async () => {
+    const t = createBackend()
+    const { alice, bob } = await twoFriends(t)
+    const carol = await userWithUsername(t, 'carol')
+    await train(t, alice)
+    await t.run(async (ctx) => {
+      const profile = await ctx.db
+        .query('profiles')
+        .withIndex('by_user', (q) => q.eq('userId', alice.userId))
+        .unique()
+      await ctx.db.patch(profile!._id, { workoutsPublic: true })
+    })
+    expect(await since(carol, alice)).toBeNull()
+
+    await alice.user.mutation(api.trainingAlerts.setSettings, { share: false })
+    expect(await since(bob, alice)).toBeNull()
+    await alice.user.mutation(api.trainingAlerts.setSettings, { share: true })
+    expect(await since(bob, alice)).toEqual(expect.any(Number))
+    await alice.user.mutation(api.feed.blockUser, { userId: bob.userId })
+    expect(await since(bob, alice)).toBeNull()
+  })
+})
+
 describe('retired pings', () => {
   it('still answer an old cached shell', async () => {
     const t = createBackend()

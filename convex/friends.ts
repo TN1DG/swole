@@ -22,7 +22,7 @@ import {
 import { cleanUsername, LIMITS } from './validation'
 import { consumeUsernameLookup, rateLimiter, requireWriter } from './rateLimiter'
 import { markHandled, notify } from './notifications'
-import { areFriends } from './friendships'
+import { areFriends, isBlockedEitherWay } from './friendships'
 
 // The profile row behind a user's public identity. The leaderboard and
 // friends list call this once per friend, so anything read here is read
@@ -294,9 +294,37 @@ export const friendWorkouts = query({
       .filter((q) => q.neq(q.field('endedAt'), undefined))
       .collect()
 
+    // Only for friends who'd have been told anyway (trainingAlerts.ts): past the
+    // first set, with the lifter's switch on and no block. The client decides
+    // when it's too old to believe, since a query mustn't read the clock.
+    let trainingSince: number | null = null
+    if (
+      args.userId !== callerId &&
+      (await areFriends(ctx, callerId, args.userId)) &&
+      !(await isBlockedEitherWay(ctx, callerId, args.userId))
+    ) {
+      const latest = await ctx.db
+        .query('workouts')
+        .withIndex('by_owner_startedAt', (q) => q.eq('ownerId', args.userId))
+        .order('desc')
+        .first()
+      const profile = await ctx.db
+        .query('profiles')
+        .withIndex('by_user', (q) => q.eq('userId', args.userId))
+        .unique()
+      if (
+        latest &&
+        latest.endedAt === undefined &&
+        latest.friendsAlertedAt !== undefined &&
+        profile?.shareTrainingAlerts !== false
+      ) {
+        trainingSince = latest.startedAt
+      }
+    }
+
     // Bounded, not paginated — this is a read-only peek, not infinite scroll.
     const recent = workouts.slice(0, 30)
-    return { ...info, workouts: await Promise.all(recent.map((w) => summarizeWorkout(ctx, w))) }
+    return { ...info, trainingSince, workouts: await Promise.all(recent.map((w) => summarizeWorkout(ctx, w))) }
   },
 })
 
