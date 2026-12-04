@@ -1,4 +1,5 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
+import { deleteWorkoutExercise } from './workoutPhotos'
 import { v } from 'convex/values'
 import { internalMutation, mutation, type MutationCtx } from './_generated/server'
 import { internal } from './_generated/api'
@@ -378,7 +379,7 @@ export const purgeAccountData = internalMutation({
           .withIndex('by_workoutExercise', (q) => q.eq('workoutExerciseId', we._id))
           .collect()
         for (const s of sets) await ctx.db.delete(s._id)
-        await ctx.db.delete(we._id)
+        await deleteWorkoutExercise(ctx, we)
         budget.left -= sets.length + 1
       }
       await ctx.db.delete(workout._id)

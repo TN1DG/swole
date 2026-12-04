@@ -10,7 +10,7 @@ import { ConvexError } from 'convex/values'
 // uploaded. That's why even an already-small image is always re-encoded rather
 // than passed through untouched.
 
-export type ImageProfile = 'avatar' | 'post' | 'chat' | 'food'
+export type ImageProfile = 'avatar' | 'post' | 'chat' | 'workout' | 'food'
 
 type ProfileSpec = {
   maxEdge: number
@@ -26,6 +26,8 @@ export const IMAGE_PROFILES: Record<ImageProfile, ProfileSpec> = {
   // The app column is 32rem (512 CSS px), so ~3x again.
   post: { maxEdge: 1440, targetBytes: 400 * 1024 },
   chat: { maxEdge: 1280, targetBytes: 300 * 1024 },
+  // Mostly seen as a thumbnail, many to a screen, so kept light.
+  workout: { maxEdge: 1080, targetBytes: 160 * 1024 },
   food: { maxEdge: 1024, targetBytes: 300 * 1024, jpegOnly: true },
 }
 

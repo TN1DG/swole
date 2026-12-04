@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from 'convex/react'
-import { Box, Typography } from '@mui/material'
+import { Box, Button, Typography } from '@mui/material'
 import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
 import { ShareCard } from './ShareCard'
 import { useCardExport } from './useCardExport'
 import { CHECKERBOARD_SX, type CardVariant } from './cardVariant'
-import { cardFileName, type PickableFormat } from './cardFormat'
+import { cardFileName, isRectFormat, SHARE_FORMAT_OPTIONS, type ShareFormat } from './cardFormat'
+import { RectCard } from './RectCard'
+import { computeShareStats } from './shareStats'
+import { useCoverBlob } from './useCoverBlob'
+import { formatShortDate } from '../../lib/dates'
 import { CardExportButtons, CardOptions } from './CardExportControls'
 import { GlassTile } from '../../components/GlassTile'
 
@@ -17,25 +21,28 @@ export function SharePage() {
     workoutId: workoutId as Id<'workouts'>,
   })
 
-  const [format, setFormat] = useState<PickableFormat>('story')
+  const [format, setFormat] = useState<ShareFormat>('portrait')
   const { frameRef, busy, share, save } = useCardExport(cardFileName(detail?.name ?? 'workout', format))
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const galleryInputRef = useRef<HTMLInputElement>(null)
 
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null)
+  // Undefined until you choose: the workout's own cover photo. Null is "no photo".
+  const [picked, setPicked] = useState<string | null | undefined>(undefined)
+  const cover = useCoverBlob(detail?.exercises.find((e) => e.photo)?.photo)
+  const photoUrl = picked === undefined ? (cover?.url ?? null) : picked
   const [variant, setVariant] = useState<CardVariant>('card')
 
   // Release the previous photo's memory when replaced / on unmount.
   useEffect(() => {
     return () => {
-      if (photoUrl) URL.revokeObjectURL(photoUrl)
+      if (picked) URL.revokeObjectURL(picked)
     }
-  }, [photoUrl])
+  }, [picked])
 
   function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-    setPhotoUrl(URL.createObjectURL(file))
+    setPicked(URL.createObjectURL(file))
     e.target.value = '' // allow re-picking the same file
   }
 
@@ -93,7 +100,13 @@ export function SharePage() {
         </GlassTile>
       </Box>
 
-      <CardOptions format={format} onFormatChange={setFormat} variant={variant} onVariantChange={setVariant} />
+      {photoUrl && (
+        <Button size="small" color="inherit" sx={{ mt: 0.5, color: 'text.secondary' }} onClick={() => setPicked(null)}>
+          Remove photo
+        </Button>
+      )}
+
+      <CardOptions options={SHARE_FORMAT_OPTIONS} format={format} onFormatChange={setFormat} variant={variant} onVariantChange={setVariant} />
 
       {/* The exportable preview. The checkerboard is on this wrapper, which
           sits OUTSIDE frameRef and so never reaches the PNG — without it a
@@ -109,7 +122,21 @@ export function SharePage() {
           ...(variant === 'transparent' ? CHECKERBOARD_SX : null),
         }}
       >
-        <ShareCard ref={frameRef} detail={detail} photoUrl={photoUrl} variant={variant} format={format} />
+        {isRectFormat(format) ? (
+          <RectCard
+            ref={frameRef}
+            format={format}
+            variant={variant}
+            photoUrl={photoUrl}
+            title={detail.name}
+            date={formatShortDate(detail.startedAt)}
+            durationMs={(detail.endedAt ?? detail.startedAt) - detail.startedAt}
+            prCount={detail.prExerciseIds.length}
+            {...computeShareStats(detail.exercises, detail.prExerciseIds)}
+          />
+        ) : (
+          <ShareCard ref={frameRef} detail={detail} photoUrl={photoUrl} variant={variant} format={format} />
+        )}
       </Box>
 
       <CardExportButtons busy={busy} onSave={() => void save()} onShare={() => void share()} />

@@ -10,6 +10,7 @@ import { getOrCreateProfile } from './profiles'
 import { lastPerformance } from './routines'
 import { clearNowPlaying, kickSpotifyPoller } from './spotify'
 import { alertFriendsOnFirstSet, retireAlerts } from './trainingAlerts'
+import { deleteWorkoutExercise, photoOf } from './workoutPhotos'
 
 // ---------- shared ownership helpers ----------
 // Every mutation walks up to the workout and checks it belongs to the caller.
@@ -91,6 +92,7 @@ export const getActive = query({
         position: we.position,
         exercise: (await ctx.db.get(we.exerciseId))!,
         sets: await setsOf(ctx, we._id),
+        photo: await photoOf(ctx, we),
       })),
     )
 
@@ -297,7 +299,7 @@ export const removeExercise = mutation({
     for (const s of await setsOf(ctx, args.workoutExerciseId)) {
       await ctx.db.delete(s._id)
     }
-    await ctx.db.delete(args.workoutExerciseId)
+    await deleteWorkoutExercise(ctx, workoutExercise)
 
     const rest = await exercisesOf(ctx, workoutExercise.workoutId)
     for (const we of rest) {
@@ -317,7 +319,7 @@ export const cancel = mutation({
 
     for (const we of await exercisesOf(ctx, args.workoutId)) {
       for (const s of await setsOf(ctx, we._id)) await ctx.db.delete(s._id)
-      await ctx.db.delete(we._id)
+      await deleteWorkoutExercise(ctx, we)
     }
     await ctx.db.delete(args.workoutId)
     await clearNowPlaying(ctx, workout.ownerId)
@@ -372,7 +374,7 @@ export const finish = mutation({
       }
       const completed = sets.filter((s) => s.completed)
       if (completed.length === 0) {
-        await ctx.db.delete(we._id)
+        await deleteWorkoutExercise(ctx, we)
         continue
       }
       exerciseCount++

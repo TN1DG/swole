@@ -55,6 +55,7 @@ import type * as trainingAlerts from "../trainingAlerts.js";
 import type * as turnstile from "../turnstile.js";
 import type * as validation from "../validation.js";
 import type * as workoutFeedback from "../workoutFeedback.js";
+import type * as workoutPhotos from "../workoutPhotos.js";
 import type * as workouts from "../workouts.js";
 
 import type {
@@ -111,6 +112,7 @@ declare const fullApi: ApiFromModules<{
   turnstile: typeof turnstile;
   validation: typeof validation;
   workoutFeedback: typeof workoutFeedback;
+  workoutPhotos: typeof workoutPhotos;
   workouts: typeof workouts;
 }>;
 

@@ -1,29 +1,31 @@
 import { Box, Button, Typography } from '@mui/material'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import type { CardVariant } from './cardVariant'
-import { FORMAT_HINTS, FORMAT_OPTIONS, type PickableFormat } from './cardFormat'
+import { FORMAT_HINTS, type ShareFormat } from './cardFormat'
 
 const VARIANT_HINTS: Record<CardVariant, string> = {
   card: 'A solid card, ready to post as-is.',
   transparent: 'No background — drop it straight onto another photo.',
 }
 
-/** Story/Square and Card/Transparent pickers, shared by both card pages. */
-export function CardOptions({
+/** Shape and Card/Transparent pickers, shared by both card pages. */
+export function CardOptions<F extends ShareFormat>({
+  options,
   format,
   onFormatChange,
   variant,
   onVariantChange,
 }: {
-  format: PickableFormat
-  onFormatChange: (format: PickableFormat) => void
+  options: { value: F; label: string }[]
+  format: F
+  onFormatChange: (format: F) => void
   variant: CardVariant
   onVariantChange: (variant: CardVariant) => void
 }) {
   return (
     <>
       <Box sx={{ mt: 1.5 }}>
-        <SegmentedControl value={format} onChange={onFormatChange} options={FORMAT_OPTIONS} />
+        <SegmentedControl value={format} onChange={onFormatChange} options={options} />
       </Box>
       <Box sx={{ mt: 1 }}>
         <SegmentedControl

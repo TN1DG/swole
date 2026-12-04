@@ -8,6 +8,7 @@ import { formatWorkoutDate } from '../../lib/dates'
 import { TIER_LABELS } from '../../lib/tierLabels'
 import { useWeightUnit } from '../../lib/useWeightUnit'
 import { GlassTile } from '../../components/GlassTile'
+import { ExercisePhotoView } from '../workouts/ExercisePhoto'
 import { setBadge, setBadgeColor } from '../workouts/setDisplay'
 import { SetReps } from '../workouts/SetReps'
 
@@ -78,10 +79,13 @@ export function FriendWorkoutDetailPage() {
       <Box sx={{ mt: 2.5, display: 'flex', flexDirection: 'column', gap: 2 }}>
         {detail.exercises.map((entry) => (
           <GlassTile key={entry.workoutExerciseId} sx={{ p: 1.5 }}>
-            <Typography sx={{ fontWeight: 600 }}>
-              {entry.exercise.name}
-              {prSet.has(entry.exercise._id) && ' 🏆'}
-            </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+              <Typography sx={{ minWidth: 0, fontWeight: 600 }}>
+                {entry.exercise.name}
+                {prSet.has(entry.exercise._id) && ' 🏆'}
+              </Typography>
+              {entry.photo && <ExercisePhotoView photo={entry.photo} name={entry.exercise.name} />}
+            </Box>
             <Table size="small" sx={{ mt: 1 }}>
               <TableHead>
                 <TableRow>
