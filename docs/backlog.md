@@ -16,10 +16,80 @@ architecture review).
 
 ---
 
+## Where we left off (2026-12-04)
+
+**Production (`main`) and `staging` are identical** as of PR #67, merged
+2026-12-04. `dev` is ahead of both only by the Spotify feature (see below).
+
+Shipped in this round (PRs #64, #65, #66 → staging, #67 → production):
+
+- **Keyboard:** one `AppShell` sized to the visual viewport
+  (`src/lib/appViewport.ts`), so the keyboard shortens the app instead of panning
+  it. The tab bar hides while typing; sheets and dialogs sit above the keyboard.
+  The exercise picker is a full-height panel pinned to the *top*
+  (`SearchPickerSheet`) and doesn't raise the keyboard by itself on touch.
+- **Training alerts replace friend pings** (`convex/trainingAlerts.ts`): friends
+  are told on your first completed set, at most once per 3 hours. There's a switch
+  on each side, both default on, and alerts retire when the workout ends. A
+  friend's page shows "In the gym now". Clan pings were kept.
+- **Exercise photos** (`convex/workoutPhotos.ts`): one per exercise, added during
+  or after a workout. The first is the workout's cover on the compact,
+  fixed-height `WorkoutCard`. Share gained Portrait (4:5) and Landscape (16:9)
+  cards (`RectCard`).
+- **Workout names:** finishing renames an automatically named workout from the
+  muscles trained ("Chest & Triceps", "Full Body"). See `nameFromMuscles` in
+  `convex/fitness.ts`.
+- **Polish:**
+  - Phosphor duotone icons, generated into `src/components/icons.tsx` by
+    `scripts/generate-icons.mjs`.
+  - One slim notice line, and none mid-workout.
+  - A pinned rest timer and ±2.5 kg / ±1 rep steppers on the current set.
+  - Loading placeholders, and lazy pages that load inside the shell.
+  - Readable accent text (`readableAccent`), and an accessible name on every
+    field.
+  - Profile and Share reordered.
+- **Reliability:**
+  - Preview builds don't precache the app shell.
+  - An unreachable backend shows a notice after 8 s (`ConnectionNotice`).
+  - Password reset says when a deployment can't send email.
+- **Staging is permanent:** its Convex deployment (`enchanted-whale-680`) had a
+  5-day expiry, which is why staging lost its data. The expiry was removed in the
+  dashboard on 2026-12-04, and a later deploy confirmed it stays off.
+
+### Next session, in order
+
+1. **Set `TURNSTILE_SECRET_KEY` on production.** On 2026-12-04, `npx convex env
+   list --prod` had no such key, so the server half of the sign-up check is off
+   (it fails open). The "Turnstile is on in production" note further down was
+   wrong. Follow the runbook in `docs/security-audit.md`, then sign up once in a
+   fresh browser and confirm the account appears.
+2. **Check this release on a real iPhone, on swole.day.** Everything above was
+   tested at phone width with a simulated keyboard, never on a real phone. In
+   particular, check that the page doesn't pan when the keyboard opens
+   (`revealField` and `window.scrollTo(0, 0)` in `appViewport.ts`), and Add
+   Exercise with the keyboard up.
+3. **Decide on Spotify.** It's on `dev` only (commit 55f9db1, now-playing during
+   a workout). It needs `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and
+   `SPOTIFY_ALLOWED_USERS` (Spotify Development Mode allows 5 users). Until it's
+   decided, promote by cherry-picking onto a branch cut from `staging`, as
+   #60–#66 did, because merging `dev` would ship it.
+4. **Delete the retired ping data after about 2026-12-18**, once cached shells
+   have updated. See "Retired pings" below. This deletion is permanent, so get
+   sign-off first.
+5. Open issues: [#20](https://github.com/TN1DG/swole/issues/20) (its ping half no
+   longer applies; the notification tap-throughs still need two real accounts),
+   [#22](https://github.com/TN1DG/swole/issues/22) (lb entry; the new steppers
+   step in kg), [#27](https://github.com/TN1DG/swole/issues/27),
+   [#28](https://github.com/TN1DG/swole/issues/28).
+
+---
+
 ## Current state
 
 - **Live at <https://swole.day>.** `www` redirects to the apex;
-  `staging.swole.day` is bound to the `staging` branch behind Vercel SSO.
+  `staging.swole.day` is bound to the `staging` branch behind Vercel SSO. Its
+  Convex deployment no longer expires (see "Where we left off"), so staging
+  accounts persist.
 - **Public repo, MIT licensed** since 2026-08-13.
 - **Branch workflow: `dev` → `staging` → `main`**, each hop via a PR.
   **Commit new work to `dev`.** `main` is now *mechanically* protected — merging
@@ -30,7 +100,8 @@ architecture review).
   its own Convex deployment; `scripts/vercel-build.js` seeds the exercise library
   and sets the auth keys automatically. Deployments are *reused* across pushes
   (`--preview-name`), so test accounts survive.
-- **333 tests, 23 files.** Both TS projects are `strict`.
+- **870 tests in 66 files on `dev`**, or 853 on `main`, which doesn't have
+  Spotify's tests. Both TS projects are `strict`.
 
 ```
 npm run typecheck    # tsc -b && tsc --noEmit -p convex  (both matter)
@@ -58,7 +129,7 @@ Full list, with labels and blocking state:
 | [#23](https://github.com/TN1DG/swole/issues/23) | PR "conquered" slash missing on a friend's workout detail | closed 2026-08-14 |
 | [#24](https://github.com/TN1DG/swole/issues/24) | Throttle `resolveUsername` to stop username enumeration | closed 2026-08-14 |
 | [#25](https://github.com/TN1DG/swole/issues/25) | Re-triage `npm audit` — now 5 high, up from 4 | closed 2026-08-14, now 0 |
-| [#26](https://github.com/TN1DG/swole/issues/26) | Real push notifications | built; open until a real phone has received one. Needs production keys before `main`, see below |
+| [#26](https://github.com/TN1DG/swole/issues/26) | Real push notifications | closed 2026-11-09; production keys are set |
 | [#27](https://github.com/TN1DG/swole/issues/27) | Deep-link association files for Universal Links / App Links | `ready-for-human` |
 | [#28](https://github.com/TN1DG/swole/issues/28) | Animated exercise demos with muscle highlighting | `needs-info` |
 | [#29](https://github.com/TN1DG/swole/issues/29) | Update Convex from 1.42.1 to the latest patch | closed 2026-08-14, now 1.44.0 |
@@ -92,16 +163,15 @@ the `gymPings` rows and the `ping_received` / `workout_finished_after_ping` kind
 are still in the schema. Once no old shells are around: delete those rows with a
 migration (permanent, so ask first), then drop the stubs, table and literals.
 
-**Turnstile is on in production** as of 2026-08-14 — both keys set, in the
-order `docs/security-audit.md` prescribes (site key in a real build first,
-secret last), and after [#19](https://github.com/TN1DG/swole/issues/19) shipped
-so a stale cached shell gets a refresh instruction rather than a dead end.
+**Turnstile is only half on in production.** The site key
+(`VITE_TURNSTILE_SITE_KEY` in Vercel) is set, so the widget renders. But on
+2026-12-04 the Convex production deployment had **no `TURNSTILE_SECRET_KEY`**,
+so the server doesn't verify anything. The 2026-08-14 note saying both keys were
+set was wrong, or the secret was removed since. The design fails open, so a
+missing secret looks exactly like a working one. Fix: item 1 of "Next session".
 
-**One thing still outstanding:** nobody has completed a sign-up since. The
-design fails open, so a wrong secret looks exactly like a working one. Until
-someone signs up in a fresh browser and sees the widget render *and* the
-account get created, "enabled" describes an environment variable rather than a
-behaviour. That is the first thing to do next session.
+**Not yet done from the 2026-12-04 UI audit:** nothing that was suggested
+remains. Suggestions 1–9 all shipped in #65 and #66.
 
 ---
 
@@ -193,6 +263,31 @@ of them.
     layer behind it, and as the only one on deployments where Turnstile is off
     (every preview).
 
+12. **The service-worker note in item 8 is out of date.** `src/sw.ts` now calls
+    `skipWaiting()` and `clients.claim()`, so a new worker takes over at once.
+    A stale shell still lasts until the page reloads.
+13. **Preview builds never cache the app shell** (`vite.config.ts`:
+    `injectManifest.globPatterns: []` when `VERCEL_ENV=preview`). Staging sits
+    behind Vercel's login, which answers a service-worker update check with a
+    redirect. A cached shell then can't update and keeps calling whatever
+    backend it was built for. That stranded Brave on a deleted staging backend
+    on 2026-12-04. Production still precaches. Push still works on previews,
+    because the worker is still registered.
+14. **Training alerts are hidden from old clients.** `notifications.listUnread`
+    and `listRecent` return `friend_training` only when called with
+    `includeTraining: true`. An older bundle's banner has no wording for an
+    unknown kind and would crash. Keep this pattern when adding a notification
+    kind: an opt-in argument, plus a `default:` case in the client's switch.
+15. **Ping stubs stay for now.** `convex/pings.ts` answers old cached shells, and
+    `getAckPrompt` is queried on every screen of the old bundle, so deleting it
+    crashes them.
+16. **A workout is renamed only if it still has a time-of-day name**
+    (`AUTO_WORKOUT_NAME`). A routine's name, or one typed with `workouts.rename`,
+    is never replaced. Past workouts were not renamed.
+17. **Weight steppers step in kg** even for lb users, because set entry is kg-only
+    until [#22](https://github.com/TN1DG/swole/issues/22). They save 600 ms
+    after the last tap, or with the tick, whichever comes first.
+
 ---
 
 ## Shipping a release
@@ -253,6 +348,22 @@ stays re-readable from Profile → "What's new".
 - Anything loaded from a new origin — fonts, analytics, remote images — needs a
   CSP entry, a rebuilt `index.html`, *and* a check that the live `curl -sI`
   response actually carries it.
+- **Preview Convex deployments expire by default.** Check the deployment's
+  General settings in the Convex dashboard. A new preview deployment gets an
+  expiry date, and when it passes, the next deploy creates a fresh, empty
+  deployment under the same name. `npx convex deployment create --type preview`
+  deployments can't be reached with a preview deploy key by `--preview-name`, so
+  turning off the expiry on the existing deployment is the simpler fix.
+- **`convex dev` outlives a stopped terminal on Windows.** After a local test
+  session, check for leftover `convex-local-backend.exe`, `esbuild.exe` and
+  `node ... convex/bin/main.js` processes. One held `esbuild.exe` open and made
+  `npm ci` fail half-way with EPERM, which left `node_modules` broken until the
+  process was stopped and `npm ci` was run again.
+- **To test logged-in screens with two accounts**, sign up through
+  `api.auth.signIn` with `ConvexHttpClient` against the local backend. Then put
+  the returned tokens in `localStorage` under `__convexAuthJWT_<url without
+  punctuation>` and `__convexAuthRefreshToken_...`. Phone-width iframes on a
+  same-origin page let several screens be compared side by side.
 - **Chasing a flaky test? Check durations before hunting for a race.** The one
   flake this project has had was a *timeout*, not a logic bug — 21 real password
   hashes against vitest's 5000ms default, measured at 3993–4848ms. Brute
