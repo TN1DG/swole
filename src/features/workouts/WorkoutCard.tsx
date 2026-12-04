@@ -12,8 +12,7 @@ type Workout = FunctionReturnType<typeof api.history.listCompleted>['page'][numb
 
 const CARD_HEIGHT = 120
 const PHOTO_HEIGHT = 96
-const PHOTO_WIDTH: Record<PhotoShape, number> = { portrait: 72, square: 96, landscape: 128 }
-const MAX_EXERCISES = 4
+const PHOTO_WIDTH: Record<PhotoShape, number> = { portrait: 72, square: 88, landscape: 116 }
 
 /**
  * A finished workout in a list: yours (History) or a friend's. Every card is the
@@ -23,7 +22,10 @@ const MAX_EXERCISES = 4
 export function WorkoutCard({ workout, to }: { workout: Workout; to: string }) {
   const { formatWeightWithUnit } = useWeightUnit()
   const { cover } = workout
-  const shown = workout.exercises.slice(0, MAX_EXERCISES)
+  const shape = cover && photoShape(cover)
+  // A wide photo leaves too little room for two readable columns on a phone.
+  const columns = shape === 'landscape' ? 1 : 2
+  const shown = workout.exercises.slice(0, columns === 1 ? 3 : 4)
   const hidden = workout.exercises.length - shown.length
 
   return (
@@ -39,7 +41,7 @@ export function WorkoutCard({ workout, to }: { workout: Workout; to: string }) {
           color: 'text.primary',
         }}
       >
-        {cover && (
+        {cover && shape && (
           <Box
             component="img"
             src={cover.url}
@@ -48,7 +50,7 @@ export function WorkoutCard({ workout, to }: { workout: Workout; to: string }) {
             decoding="async"
             sx={{
               flexShrink: 0,
-              width: PHOTO_WIDTH[photoShape(cover)],
+              width: PHOTO_WIDTH[shape],
               height: PHOTO_HEIGHT,
               objectFit: 'cover',
               borderRadius: '6px',
@@ -61,15 +63,14 @@ export function WorkoutCard({ workout, to }: { workout: Workout; to: string }) {
             <Typography noWrap sx={{ minWidth: 0, fontWeight: 600, lineHeight: 1.35 }}>
               {workout.name}
             </Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', flexShrink: 0 }}>
               {formatShortDate(workout.startedAt)}
             </Typography>
           </Box>
           <Typography
             noWrap
             variant="caption"
-            color="text.secondary"
-            sx={{ display: 'block', lineHeight: 1.4, fontVariantNumeric: 'tabular-nums' }}
+            sx={{ color: 'text.secondary', display: 'block', lineHeight: 1.4, fontVariantNumeric: 'tabular-nums' }}
           >
             {formatDuration(workout.durationMs)} · {formatWeightWithUnit(workout.totalVolumeKg)} ·{' '}
             {workout.setCount} sets
@@ -82,23 +83,31 @@ export function WorkoutCard({ workout, to }: { workout: Workout; to: string }) {
               p: 0,
               listStyle: 'none',
               display: 'grid',
-              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+              gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
               columnGap: 1,
             }}
           >
             {shown.map((ex, i) => (
-              <Typography key={i} noWrap component="li" variant="caption" sx={{ lineHeight: 1.4 }}>
-                {ex.setCount} × {ex.name}
-              </Typography>
+              <Box key={i} component="li" sx={{ display: 'flex', gap: 0.75, minWidth: 0 }}>
+                <Typography noWrap variant="caption" sx={{ minWidth: 0, lineHeight: 1.4 }}>
+                  {ex.setCount} × {ex.name}
+                </Typography>
+                {/* One column has no spare line, so the count ends the last row. */}
+                {columns === 1 && hidden > 0 && i === shown.length - 1 && <More count={hidden} />}
+              </Box>
             ))}
           </Box>
-          {hidden > 0 && (
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3 }}>
-              +{hidden} more
-            </Typography>
-          )}
+          {columns === 2 && hidden > 0 && <More count={hidden} />}
         </Box>
       </GlassTile>
     </Link>
+  )
+}
+
+function More({ count }: { count: number }) {
+  return (
+    <Typography variant="caption" sx={{ color: 'text.secondary', flexShrink: 0, display: 'block', lineHeight: 1.4 }}>
+      +{count} more
+    </Typography>
   )
 }

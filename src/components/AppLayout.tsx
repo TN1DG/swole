@@ -134,6 +134,8 @@ export function AppLayout() {
           minHeight: 0,
           overflowY: 'auto',
           overscrollBehavior: 'contain',
+          // Keeps a focused field clear of the keyboard's edge and the header.
+          scrollPaddingBlock: '4rem',
           pl: 'var(--app-gutter-left)',
           pr: 'var(--app-gutter-right)',
           pt: 2,
