@@ -14,6 +14,9 @@ import { SegmentedControl } from '../../components/SegmentedControl'
 import { LIMITS } from '../../../convex/validation'
 import { ShareCard } from '../share/ShareCard'
 import { cardToPng } from '../share/useCardExport'
+import { useCoverBlob } from '../share/useCoverBlob'
+import { BackIcon, ImageIcon } from '../../components/icons'
+import { LoadingPage } from '../../components/LoadingRows'
 
 /** Link previews (X, iMessage, WhatsApp…) use 1200×630 pictures. */
 const LINK_CARD_WIDTH = 1200
@@ -38,7 +41,10 @@ export function ComposePostPage() {
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const linkCardRef = useRef<HTMLDivElement>(null)
-  const [photo, setPhoto] = useState<(OptimizedImage & { url: string }) | null>(null)
+  // Undefined until you choose: the workout's own cover photo. Null is "no photo".
+  const [picked, setPicked] = useState<(OptimizedImage & { url: string }) | null | undefined>(undefined)
+  const cover = useCoverBlob(detail?.exercises.find((e) => e.photo)?.photo)
+  const photo = picked === undefined ? cover : picked
   const [processing, setProcessing] = useState(false)
   // Friends-only is the default on purpose — the safer of the two, and the
   // one that matches how the rest of the app already behaves.
@@ -58,8 +64,8 @@ export function ComposePostPage() {
     setProcessing(true)
     try {
       const optimized = await optimizeImage(file, 'post')
-      if (photo) URL.revokeObjectURL(photo.url)
-      setPhoto({ ...optimized, url: URL.createObjectURL(optimized.blob) })
+      if (picked) URL.revokeObjectURL(picked.url)
+      setPicked({ ...optimized, url: URL.createObjectURL(optimized.blob) })
     } catch (err) {
       setError(errorMessage(err, 'Could not read that photo.'))
     } finally {
@@ -114,9 +120,7 @@ export function ComposePostPage() {
 
   if (detail === undefined) {
     return (
-      <Typography sx={{ mt: 4, textAlign: 'center' }} color="text.secondary">
-        Loading…
-      </Typography>
+      <LoadingPage />
     )
   }
   if (detail === null) {
@@ -139,7 +143,7 @@ export function ComposePostPage() {
         color="text.secondary"
         sx={{ textDecoration: 'none' }}
       >
-        ← Workout
+        <BackIcon /> Workout
       </Typography>
       <Typography variant="h4" sx={{ mt: 1, fontWeight: 'bold' }}>
         Share to Feed
@@ -179,7 +183,7 @@ export function ComposePostPage() {
         rows={3}
         fullWidth
         sx={{ mt: 2 }}
-        slotProps={{ htmlInput: { maxLength: LIMITS.postCaptionMaxLength } }}
+        slotProps={{ htmlInput: { 'aria-label': 'Caption', maxLength: LIMITS.postCaptionMaxLength } }}
       />
 
       <Box
@@ -196,13 +200,19 @@ export function ComposePostPage() {
         color="inherit"
         sx={{ mt: 1.5 }}
         disabled={processing}
+        startIcon={<ImageIcon />}
         onClick={() => fileInputRef.current?.click()}
       >
-        {processing ? 'Preparing photo…' : photo ? 'Change photo' : '🖼 Add a photo'}
+        {processing ? 'Preparing photo…' : photo ? 'Change photo' : 'Add a photo'}
       </Button>
 
       {photo && (
-        <StoredImage src={photo.url} width={photo.width} height={photo.height} sx={{ mt: 1.5 }} />
+        <>
+          <StoredImage src={photo.url} width={photo.width} height={photo.height} sx={{ mt: 1.5 }} />
+          <Button size="small" color="inherit" sx={{ mt: 0.5, color: 'text.secondary' }} onClick={() => setPicked(null)}>
+            Remove photo
+          </Button>
+        </>
       )}
 
       {error && (

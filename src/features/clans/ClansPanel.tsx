@@ -9,6 +9,7 @@ import { SwoleCoin } from '../../components/SwoleCoin'
 import { errorMessage } from '../../lib/errors'
 import { usePeriodStart } from '../../lib/period'
 import { shareLink } from '../../lib/shareLink'
+import { LoadingRows } from '../../components/LoadingRows'
 
 type MyClan = NonNullable<FunctionReturnType<typeof api.clans.myClan>>
 
@@ -31,9 +32,7 @@ export function ClansPanel() {
       </Typography>
 
       {myClan === undefined ? (
-        <Typography sx={{ mt: 1.5, textAlign: 'center' }} color="text.secondary">
-          Loading…
-        </Typography>
+        <LoadingRows />
       ) : myClan === null ? (
         <NoClan />
       ) : (

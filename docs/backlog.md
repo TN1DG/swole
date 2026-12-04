@@ -86,6 +86,12 @@ gives a backend on `127.0.0.1:3210`, so test accounts stay on the machine. It ru
 in a production build, and that build's CSP blocks the local backend, so strip the
 meta tag from `dist/index.html` before `vite preview`.
 
+**Retired pings, still to clean up.** Friend pings became training alerts
+(`convex/trainingAlerts.ts`). `convex/pings.ts` is stubs for old cached shells, and
+the `gymPings` rows and the `ping_received` / `workout_finished_after_ping` kinds
+are still in the schema. Once no old shells are around: delete those rows with a
+migration (permanent, so ask first), then drop the stubs, table and literals.
+
 **Turnstile is on in production** as of 2026-08-14 — both keys set, in the
 order `docs/security-audit.md` prescribes (site key in a real build first,
 secret last), and after [#19](https://github.com/TN1DG/swole/issues/19) shipped

@@ -1,6 +1,7 @@
 import { Box, Typography } from '@mui/material'
 import { formatDuration } from '../../../convex/fitness'
 import { useWeightUnit } from '../../lib/useWeightUnit'
+import { BarbellIcon, StopwatchIcon, TrophyIcon } from '../../components/icons'
 
 type Line = {
   id: string
@@ -39,12 +40,12 @@ export function WorkoutBreakdown({
   return (
     <>
       <Box sx={{ display: 'flex', gap: 2, fontSize: '0.875rem', color: '#fff' }}>
-        <span>⏱ {formatDuration(durationMs)}</span>
-        <span>🏋 {formatWeightWithUnit(volumeKg)}</span>
+        <span><StopwatchIcon /> {formatDuration(durationMs)}</span>
+        <span><BarbellIcon /> {formatWeightWithUnit(volumeKg)}</span>
         <span>{setCount} sets</span>
         {prCount > 0 && (
           <Box component="span" sx={{ fontWeight: 600, color: '#fbbf24' }}>
-            🏆 {prCount} PR{prCount > 1 ? 's' : ''}
+            <TrophyIcon /> {prCount} PR{prCount > 1 ? 's' : ''}
           </Box>
         )}
       </Box>
@@ -54,7 +55,7 @@ export function WorkoutBreakdown({
           <Box key={line.id} sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', py: 0.25 }}>
             <Typography sx={{ fontSize: '0.875rem', fontWeight: 500, color: '#fff' }}>
               {line.setCount} × {line.name}
-              {line.isPr && ' 🏆'}
+              {line.isPr && <> <TrophyIcon color="#fbbf24" label="Record" /></>}
             </Typography>
             {line.top && line.top.weightKg > 0 && (
               <Typography sx={{ fontSize: '0.875rem', color: 'rgb(255 255 255 / 0.8)' }}>

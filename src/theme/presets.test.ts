@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_THEME_PRESET, THEME_PRESET_IDS } from '../../convex/themePresets'
-import { hexToRgbChannels, presetFor, THEME_PRESETS } from './presets'
+import { hexToRgbChannels, presetFor, THEME_PRESETS, contrastRatio, readableAccent } from './presets'
 
 function luminance(hex: string): number {
   const channels = hexToRgbChannels(hex)
@@ -52,5 +52,15 @@ describe('presetFor', () => {
   // A value cached by a newer build, or one since removed, mustn't break the app.
   it.each([null, undefined, '', 'nonsense'])('falls back to the default for %s', (id) => {
     expect(presetFor(id).id).toBe(DEFAULT_THEME_PRESET)
+  })
+})
+
+describe('readableAccent', () => {
+  it.each(Object.values(THEME_PRESETS))('reads on $label', (preset) => {
+    expect(contrastRatio(readableAccent(preset), preset.surface2)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('leaves an already-readable accent alone', () => {
+    expect(readableAccent(THEME_PRESETS.mono)).toBe(THEME_PRESETS.mono.accent)
   })
 })

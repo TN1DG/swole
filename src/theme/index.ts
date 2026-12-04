@@ -1,5 +1,5 @@
-import { createTheme } from '@mui/material/styles'
-import type { ThemePreset } from './presets'
+import { createTheme, type Theme } from '@mui/material/styles'
+import { readableAccent, type ThemePreset } from './presets'
 import { fixedTokens } from './tokens'
 
 // Two palette slots the default MUI palette has no home for: the secondary
@@ -16,12 +16,25 @@ declare module '@mui/material/styles' {
   }
 }
 
+// "text.secondary" -> theme.palette.text.secondary. Nothing for plain names,
+// which MUI handles itself.
+function pathColor(theme: Theme, color: unknown): string | undefined {
+  if (typeof color !== 'string') return undefined
+  const [group, shade, ...rest] = color.split('.')
+  if (!group || !shade || rest.length > 0) return undefined
+  const palette = theme.palette as unknown as Record<string, Record<string, unknown> | undefined>
+  // Accent-coloured words use the readable shade, not the fill colour.
+  const value = palette[group]?.[group === 'primary' && shade === 'main' ? 'light' : shade]
+  return typeof value === 'string' ? value : undefined
+}
+
 export const buildTheme = (preset: ThemePreset) => createTheme({
   palette: {
     mode: 'dark',
     background: { default: preset.bg, paper: preset.surface },
     text: { primary: preset.text, secondary: preset.muted },
-    primary: { main: preset.accent, contrastText: preset.accentFg },
+    // `light` is the accent as text: see readableAccent.
+    primary: { main: preset.accent, light: readableAccent(preset), contrastText: preset.accentFg },
     success: { main: fixedTokens.success },
     error: { main: fixedTokens.error },
     divider: preset.border,
@@ -51,6 +64,19 @@ export const buildTheme = (preset: ThemePreset) => createTheme({
         'input, select, textarea, button': { fontSize: '16px' },
       },
     },
+    MuiTypography: {
+      // h4 is how every page titles itself, so it's the page's one h1.
+      defaultProps: { variantMapping: { h4: 'h1', h5: 'h2', h6: 'h3' } },
+      styleOverrides: {
+        // MUI 9 no longer understands palette paths as a `color` (only names
+        // like "textSecondary") and silently ignores them, which left muted
+        // text white and links browser-blue across the app.
+        root: ({ ownerState, theme }) => {
+          const color = pathColor(theme, ownerState.color)
+          return color ? { color } : {}
+        },
+      },
+    },
     MuiPaper: {
       styleOverrides: {
         // MUI's dark mode adds a lightening overlay by elevation by default
@@ -65,10 +91,15 @@ export const buildTheme = (preset: ThemePreset) => createTheme({
       styleOverrides: {
         // MUI v9 dropped the old combined classKeys (containedPrimary etc.)
         // in favor of composable slots — check ownerState instead.
-        root: ({ ownerState }) => ({
+        root: ({ ownerState, theme }) => ({
           textTransform: 'none',
           fontWeight: 600,
           borderRadius: 12,
+          // Accent-coloured words, not fills, get the readable shade.
+          ...((ownerState.variant === 'text' || ownerState.variant === 'outlined') &&
+            ownerState.color === 'primary' && { color: theme.palette.primary.light }),
+          // A thumb's worth, whatever the label's size.
+          ...(ownerState.size === 'small' && { minHeight: 40 }),
           // Replaces the old `btn-glow` utility — every contained/primary
           // button gets the rust glow automatically instead of needing the
           // class added by hand at each call site.

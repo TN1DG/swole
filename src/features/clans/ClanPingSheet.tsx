@@ -5,6 +5,7 @@ import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
 import { BottomSheet } from '../../components/BottomSheet'
 import { Avatar } from '../../components/Avatar'
+import { GymIcon } from '../../components/icons'
 
 // Who to call to the gym: the whole clan, or the clanmates you tick.
 export function ClanPingSheet({
@@ -31,7 +32,7 @@ export function ClanPingSheet({
   return (
     <BottomSheet open onClose={onClose} paperSx={{ p: 2 }}>
       <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-        💪 Gym ping
+        <GymIcon /> Gym ping
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
         Tell your clan you're heading to the gym. They can answer “I'm going”.

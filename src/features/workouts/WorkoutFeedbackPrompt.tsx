@@ -69,8 +69,8 @@ export function WorkoutFeedbackPrompt({ workoutId }: Props) {
         onChange={(e) => setNote(e.target.value)}
         placeholder="Something else…"
         fullWidth
-        sx={{ mt: 1.5 }}
-      />
+        sx={{ mt: 1.5 }} slotProps={{ htmlInput: { 'aria-label': 'Anything else' } }}
+/>
       {error && (
         <Typography variant="body2" color="error" sx={{ mt: 1 }}>
           {error}

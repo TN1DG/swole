@@ -7,7 +7,10 @@ import './index.css'
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { AppThemeProvider } from './theme/AppThemeProvider'
+import { trackAppViewport } from './lib/appViewport'
 import { reloadForStaleChunk } from './lib/staleChunk'
+
+trackAppViewport()
 
 // Vite reports a chunk it couldn't preload here, often before React sees
 // anything. Same cause and cure as the ErrorBoundary's stale-chunk case:

@@ -8,6 +8,7 @@ import { SwoleCoin } from '../../components/SwoleCoin'
 import { errorMessage } from '../../lib/errors'
 import { LIMITS } from '../../../convex/validation'
 import { stepWager, wagerPresets } from './challengeDisplay'
+import { SwordsIcon } from '../../components/icons'
 
 const WEEK_OPTIONS = Array.from(
   { length: LIMITS.challengeMaxWeeks - LIMITS.challengeMinWeeks + 1 },
@@ -75,7 +76,7 @@ export function ChallengeComposeDialog({
     <BottomSheet open onClose={onClose}>
       <Box sx={{ px: 2.5, pt: 2.5, overflowY: 'auto' }}>
         <Typography variant="h6" sx={{ fontWeight: 800 }}>
-          ⚔️ Challenge {friendName}
+          <SwordsIcon /> Challenge {friendName}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
           Whoever keeps the longer weekly streak takes the pot.

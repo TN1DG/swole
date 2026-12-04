@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
-import { List, ListItemButton, ListItemText, TextField, Typography } from '@mui/material'
-import { BottomSheet } from './BottomSheet'
+import { Box, Drawer, IconButton, List, ListItemButton, ListItemText, TextField, Typography } from '@mui/material'
+import { useKeyboardOpen } from '../lib/appViewport'
+import { CloseIcon } from './icons'
 import { noScrollbarSx } from '../theme/noScrollbar'
 
 type Props<T> = {
@@ -15,10 +16,16 @@ type Props<T> = {
   onClose: () => void
 }
 
-// A bottom sheet with a client-side-filtered search list; tap a row to pick
-// it. Extracted from ExercisePicker and the old FoodPicker, which had grown into the
-// same component with different data behind it — same reasoning BottomSheet
-// itself was pulled out for (see that file's comment).
+/**
+ * A full-height panel with a client-side-filtered search list; tap a row to pick
+ * it.
+ *
+ * Pinned to the top of the visible area rather than hung from the bottom of the
+ * screen: when the keyboard opens, only the list's bottom edge moves, so the search
+ * box and the rows stay exactly where they were. The search box isn't focused on a
+ * touchscreen either. That would raise the keyboard mid-slide (which makes iOS pan
+ * the page) and cover half of a list people usually just scroll.
+ */
 export function SearchPickerSheet<T>({
   title,
   items,
@@ -31,27 +38,63 @@ export function SearchPickerSheet<T>({
   onClose,
 }: Props<T>) {
   const [search, setSearch] = useState('')
+  const keyboardOpen = useKeyboardOpen()
 
   const filtered = (items ?? []).filter((item) => matchesSearch(item, search))
 
   return (
-    <BottomSheet
+    <Drawer
       open
+      anchor="bottom"
       onClose={() => onClose()}
-      paperSx={{ height: '75svh', display: 'flex', flexDirection: 'column', p: 2 }}
+      slotProps={{
+        paper: {
+          role: 'dialog',
+          'aria-label': title,
+          sx: {
+            top: 'var(--app-offset-top, 0px)',
+            bottom: 'auto',
+            height: 'var(--app-height, 100dvh)',
+            maxHeight: 'none',
+            mx: 'auto',
+            width: '100%',
+            maxWidth: '32rem', // matches AppShell
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'clip',
+            pl: 'var(--app-gutter-left)',
+            pr: 'var(--app-gutter-right)',
+            pt: 'max(0.75rem, env(safe-area-inset-top))',
+          },
+        },
+      }}
     >
-      <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-        {title}
-      </Typography>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
+          {title}
+        </Typography>
+        <IconButton aria-label="Close" edge="end" sx={{ color: 'text.secondary', width: 44, height: 44 }} onClick={() => onClose()}>
+          <CloseIcon size={20} />
+        </IconButton>
+      </Box>
       <TextField
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         placeholder="Search…"
-        autoFocus
+        autoFocus={!window.matchMedia?.('(pointer: coarse)').matches}
         fullWidth
-        sx={{ mt: 1.5 }}
+        sx={{ flexShrink: 0, mt: 0.5 }}
+        slotProps={{ htmlInput: { type: 'search', enterKeyHint: 'search', autoComplete: 'off', 'aria-label': 'Search' } }}
       />
-      <List sx={{ mt: 1.5, flex: 1, overflowY: 'auto', ...noScrollbarSx }} disablePadding>
+      <List sx={{
+          mt: 1.5,
+          flex: 1,
+          minHeight: 0,
+          overflowY: 'auto',
+          overscrollBehavior: 'contain',
+          pb: keyboardOpen ? 1 : 'max(1rem, env(safe-area-inset-bottom))',
+          ...noScrollbarSx,
+        }} disablePadding>
         {filtered.map((item) => (
           <ListItemButton
             key={getKey(item)}
@@ -67,6 +110,6 @@ export function SearchPickerSheet<T>({
           </Typography>
         )}
       </List>
-    </BottomSheet>
+    </Drawer>
   )
 }

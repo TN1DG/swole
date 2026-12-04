@@ -5,13 +5,14 @@ import { Box, Button, Typography } from '@mui/material'
 import { api } from '../../../convex/_generated/api'
 import { formatDuration } from '../../../convex/fitness'
 import { useWeightUnit } from '../../lib/useWeightUnit'
-import { ChecklistIcon, PlateIcon, StopwatchIcon } from '../../components/icons'
+import { ChecklistIcon, PlateIcon, StopwatchIcon, TrophyIcon } from '../../components/icons'
 import { StatTile } from '../../components/StatTile'
 import { FirstVisitTip } from '../../components/FirstVisitTip'
 import { GlassCard } from '../../components/GlassCard'
 import { GlassTile } from '../../components/GlassTile'
 import { ActiveWorkout, type FinishSummary } from './ActiveWorkout'
 import { WorkoutFeedbackPrompt } from './WorkoutFeedbackPrompt'
+import { LoadingPage } from '../../components/LoadingRows'
 
 export function WorkoutsPage() {
   const active = useQuery(api.workouts.getActive)
@@ -23,9 +24,7 @@ export function WorkoutsPage() {
 
   if (active === undefined) {
     return (
-      <Typography sx={{ mt: 8, textAlign: 'center' }} color="text.secondary">
-        Loading…
-      </Typography>
+      <LoadingPage />
     )
   }
 
@@ -49,13 +48,13 @@ export function WorkoutsPage() {
           ) : (
             <>
               <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-                Workout saved! 💪
+                Workout saved!
               </Typography>
               <Box sx={{ mt: 1.5, display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1.5 }}>
                 <StatTile icon={<StopwatchIcon />} label="Duration" value={formatDuration(summary.durationMs)} />
                 <StatTile icon={<PlateIcon />} label="Volume" value={formatWeightWithUnit(summary.totalVolumeKg)} />
                 <StatTile icon={<ChecklistIcon />} label="Sets" value={String(summary.completedSetCount)} />
-                <StatTile label="New PRs" value={summary.prCount > 0 ? `🏆 ${summary.prCount}` : '—'} />
+                <StatTile icon={<TrophyIcon />} label="New PRs" value={summary.prCount > 0 ? String(summary.prCount) : '—'} />
               </Box>
             </>
           )}
@@ -78,7 +77,7 @@ export function WorkoutsPage() {
                 fullWidth
                 sx={{ mt: 1.5 }}
               >
-                Share as Photo 📸
+                Share as Photo
               </Button>
               <WorkoutFeedbackPrompt workoutId={summary.workoutId} />
             </>

@@ -16,6 +16,7 @@ import { useMessageQueue } from '../friends/useMessageQueue'
 import { ClanLeaderboardPanel } from './ClanLeaderboardPanel'
 import { ClanMessageList } from './ClanMessageList'
 import { ClanPingSheet } from './ClanPingSheet'
+import { BackIcon } from '../../components/icons'
 
 const THREAD_PAGE = 60
 
@@ -123,7 +124,7 @@ export function ClanChatPage() {
   const header = (
     <>
       <IconButton component={Link} to="/friends?tab=chats" aria-label="Back to chats" sx={{ color: 'text.secondary' }}>
-        ←
+        <BackIcon />
       </IconButton>
       <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 1 }}>
         <Avatar src={null} name={thread?.name ?? 'Clan'} size={36} />
@@ -188,7 +189,6 @@ export function ClanChatPage() {
 
       <Composer
         disabled={!thread}
-        canPing
         pingFlareKey={pingFlareKey}
         onSend={send}
         onPing={() => setPinging(true)}

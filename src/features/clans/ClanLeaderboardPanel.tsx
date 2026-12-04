@@ -6,6 +6,7 @@ import { Avatar } from '../../components/Avatar'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { SwoleCoin } from '../../components/SwoleCoin'
 import { usePeriodStart, type LeaderboardPeriod } from '../../lib/period'
+import { ChevronDownIcon, ChevronUpIcon, CrownIcon, TrophyIcon } from '../../components/icons'
 
 // The clan's own leaderboard, which lives only here in the clan chat. "This
 // week" is the weekly race whose winner is crowned MVP on Monday; "This month"
@@ -40,7 +41,7 @@ export function ClanLeaderboardPanel() {
           textAlign: 'left',
         }}
       >
-        <Typography sx={{ flexShrink: 0 }}>🏆</Typography>
+        <TrophyIcon size={20} />
         <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }}>
           <Box component="span" sx={{ fontWeight: 600 }}>
             {period === 'week' ? 'This week' : 'This month'}:
@@ -48,7 +49,7 @@ export function ClanLeaderboardPanel() {
           {summary}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
-          {open ? '▴' : '▾'}
+          {open ? <ChevronUpIcon /> : <ChevronDownIcon />}
         </Typography>
       </ButtonBase>
 
@@ -82,7 +83,7 @@ export function ClanLeaderboardPanel() {
                 }}
               >
                 <Typography variant="body2" color="text.secondary" sx={{ width: 18, flexShrink: 0, textAlign: 'center', fontWeight: 700 }}>
-                  {period === 'week' && i === 0 && e.points > 0 ? '👑' : i + 1}
+                  {period === 'week' && i === 0 && e.points > 0 ? <CrownIcon label="Leader" /> : i + 1}
                 </Typography>
                 <Avatar src={e.avatarUrl} name={e.displayName} size={28} />
                 <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -97,7 +98,7 @@ export function ClanLeaderboardPanel() {
                   </Typography>
                   <Typography variant="caption" color="text.secondary" noWrap>
                     {e.daysTrained} {e.daysTrained === 1 ? 'day' : 'days'}
-                    {e.mvpCount > 0 && ` · 🏆 ${e.mvpCount}× MVP`}
+                    {e.mvpCount > 0 && ` · ${e.mvpCount}× MVP`}
                     {e.isLeader && ' · Leader'}
                   </Typography>
                 </Box>

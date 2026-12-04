@@ -5,9 +5,9 @@ import type { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
 import { ChallengeCard } from './ChallengeCard'
 import { MessageBubble } from './MessageBubble'
-import { PingBubble } from './PingBubble'
 import type { PendingMessage } from './useMessageQueue'
 import { countUnseen, layoutThread, timeLabel } from './threadLayout'
+import { ArrowDownIcon } from '../../components/icons'
 
 type ThreadEntry = FunctionReturnType<typeof api.friendThread.getThread>[number]
 
@@ -110,7 +110,7 @@ export function MessageList({
             </Typography>
           ) : thread.length === 0 && pending.length === 0 ? (
             <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 4 }}>
-              Nothing here yet. Say hi, send a ping, or start a challenge.
+              Nothing here yet. Say hi or start a challenge.
             </Typography>
           ) : null}
 
@@ -139,13 +139,6 @@ export function MessageList({
                     friendName={friendName}
                     friendAvatarUrl={friendAvatarUrl}
                   />
-                </Box>
-              )
-            }
-            if (entry.type === 'ping') {
-              return (
-                <Box key={item.key} sx={{ mt: spacing, display: 'flex', flexDirection: 'column' }}>
-                  <PingBubble ping={entry.ping} />
                 </Box>
               )
             }
@@ -239,7 +232,7 @@ export function MessageList({
           }}
           sx={{ position: 'absolute', bottom: 12, left: '50%', transform: 'translateX(-50%)', borderRadius: '999px' }}
         >
-          ↓ {unseenCount === 1 ? 'New message' : `${unseenCount} new messages`}
+          <ArrowDownIcon />&nbsp;{unseenCount === 1 ? 'New message' : `${unseenCount} new messages`}
         </Button>
       )}
     </Box>

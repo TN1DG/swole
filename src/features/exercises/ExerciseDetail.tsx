@@ -5,7 +5,7 @@ import { api } from '../../../convex/_generated/api'
 import type { Doc } from '../../../convex/_generated/dataModel'
 import { formatShortDate } from '../../lib/dates'
 import { useWeightUnit } from '../../lib/useWeightUnit'
-import { BarbellIcon, PlateIcon } from '../../components/icons'
+import { BarbellIcon, HeartFilledIcon, HeartOutlineIcon, PlateIcon, TrophyIcon } from '../../components/icons'
 import { ExerciseForm } from './ExerciseForm'
 import { ProgressChart } from './ProgressChart'
 import { BottomSheet } from '../../components/BottomSheet'
@@ -41,7 +41,7 @@ export function ExerciseDetail({ exercise, record, onClose }: Props) {
     <BottomSheet
       open
       onClose={() => onClose()}
-      paperSx={{ maxHeight: '85svh', display: 'flex', flexDirection: 'column', p: 2, overflowY: 'auto', ...noScrollbarSx }}
+      paperSx={{ display: 'flex', flexDirection: 'column', p: 2, overflowY: 'auto', ...noScrollbarSx }}
     >
       <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
         <Box>
@@ -58,7 +58,7 @@ export function ExerciseDetail({ exercise, record, onClose }: Props) {
             onClick={() => void toggleFavorite({ exerciseId: exercise._id })}
             sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '8px', fontSize: '1.125rem' }}
           >
-            {isFavorited ? '❤️' : '🤍'}
+            {isFavorited ? <HeartFilledIcon color="var(--color-error)" /> : <HeartOutlineIcon />}
           </IconButton>
           {exercise.isCustom && (
             <Button
@@ -82,7 +82,7 @@ export function ExerciseDetail({ exercise, record, onClose }: Props) {
               Best weight
             </Typography>
             <Typography sx={{ mt: 0.5, fontWeight: 'bold', fontVariantNumeric: 'tabular-nums' }}>
-              🏆 {formatWeightWithUnit(record.bestWeightKg)} × {record.bestWeightReps}
+              <TrophyIcon color="var(--color-pr)" /> {formatWeightWithUnit(record.bestWeightKg)} × {record.bestWeightReps}
             </Typography>
           </GlassTile>
           <GlassTile sx={{ p: 1.5 }}>

@@ -49,8 +49,8 @@ export function ExerciseForm({ initial, onClose }: Props) {
           onChange={(e) => setName(e.target.value)}
           required
           placeholder="Exercise name"
-          fullWidth
-        />
+          fullWidth slotProps={{ htmlInput: { 'aria-label': 'Exercise name' } }}
+/>
 
         <Box>
           <Typography variant="body2" color="text.secondary">

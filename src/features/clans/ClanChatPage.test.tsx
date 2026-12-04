@@ -102,14 +102,14 @@ describe('ClanChatPage', () => {
     renderPage()
     expect(screen.getByText('Iron Wolves')).toBeInTheDocument()
     expect(screen.getByText('Leg day?')).toBeInTheDocument()
-    expect(screen.getByText('💪 Cara pinged the clan')).toBeInTheDocument()
+    expect(screen.getByText('Cara pinged the clan')).toBeInTheDocument()
     expect(screen.getByText('Bob is going')).toBeInTheDocument()
     expect(screen.getByText("Bob is the week's MVP")).toBeInTheDocument()
   })
 
   it('answers a ping with "I\'m going"', async () => {
     renderPage()
-    await userEvent.setup().click(screen.getByRole('button', { name: "I'm going 🙋" }))
+    await userEvent.setup().click(screen.getByRole('button', { name: "I'm going" }))
     expect(state.calls).toContainEqual({ name: 'clanChat:respondToPing', args: { pingId: 'p1' } })
   })
 
@@ -119,7 +119,7 @@ describe('ClanChatPage', () => {
     expect(screen.getByText(/1\. Bob 40 · 2\. Cara 20 · you #3/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Show clan leaderboard' }))
-    expect(screen.getByText('👑')).toBeInTheDocument()
+    expect(screen.getByLabelText('Leader')).toBeInTheDocument()
     expect(screen.getByText(/2× MVP/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'This month' }))

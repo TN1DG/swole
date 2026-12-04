@@ -1,34 +1,30 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery } from 'convex/react'
-import { Button, Typography } from '@mui/material'
+import { Button, ButtonBase, IconButton, Typography } from '@mui/material'
 import type { FunctionReturnType } from 'convex/server'
 import { api } from '../../convex/_generated/api'
-import type { Id } from '../../convex/_generated/dataModel'
-import { InlineNotice } from './InlineNotice'
+import { GlassTile } from './GlassTile'
+import { CloseIcon } from './icons'
 
 type Notification = FunctionReturnType<typeof api.notifications.listUnread>[number]
 
-// How many stack at once. The rest stay unread until these are cleared and
-// the next ones surface, or until the reader taps the header bell / "See
-// all" link to open the full /notifications inbox instead.
-const MAX_VISIBLE = 3
-
 // What each kind says and where tapping it goes. Kept as one lookup rather
 // than a switch inside the render so adding a kind is a single edit.
-function describe(notification: Notification): { text: string; actionLabel: string; to: string } {
+function describe(notification: Notification, trainingOthers = 0): { text: string; to: string } {
   const who = notification.fromName
   switch (notification.kind) {
     case 'friend_request_received':
-      return { text: `${who} sent you a friend request`, actionLabel: 'View', to: '/friends' }
+      return { text: `${who} sent you a friend request`, to: '/friends' }
     case 'friend_request_accepted':
-      return { text: `${who} accepted your friend request`, actionLabel: 'View', to: '/friends' }
-    case 'ping_received':
+      return { text: `${who} accepted your friend request`, to: '/friends' }
+    case 'friend_training': {
+      const others = trainingOthers > 0 ? ` and ${trainingOthers} other${trainingOthers > 1 ? 's' : ''}` : ''
       return {
-        text: `${who} is going to the gym — keep them accountable`,
-        actionLabel: "I'm in",
-        to: `/friends/${notification.fromUserId}/chat`,
+        text: `${who}${others} ${trainingOthers > 0 ? 'are' : 'is'} in the gym`,
+        to: trainingOthers > 0 ? '/notifications' : `/friends/${notification.fromUserId}`,
       }
+    }
     case 'post_liked':
     case 'post_commented':
     case 'post_reposted': {
@@ -44,30 +40,24 @@ function describe(notification: Notification): { text: string; actionLabel: stri
             : 'reposted you'
       return {
         text: `${who}${others} ${verb}`,
-        actionLabel: 'View',
         to: notification.postId ? `/feed/${notification.postId}` : '/notifications',
       }
     }
-    case 'workout_finished_after_ping':
-      return {
-        text: `${who} won the battle 🏆`,
-        actionLabel: 'See workout',
-        to: notification.workoutId
-          ? `/friends/${notification.fromUserId}/${notification.workoutId}`
-          : `/friends/${notification.fromUserId}/chat`,
-      }
+    // A kind from a newer server than this bundle must not crash the app.
+    default:
+      return { text: `New activity from ${who}`, to: '/notifications' }
   }
 }
 
 // App-wide (mounted once in AppLayout, not per-route) so a notice raised
-// while you're deep in a workout still reaches you. Sits alongside
-// PingAckBanner, which covers the opposite direction of the ping flow (your
-// friend acked the ping YOU sent).
+// while you're deep in a workout still reaches you.
 export function NotificationsBanner() {
-  const notifications = useQuery(api.notifications.listUnread)
+  const notifications = useQuery(api.notifications.listUnread, { includeTraining: true })
   const markRead = useMutation(api.notifications.markRead)
-  const acknowledge = useMutation(api.pings.acknowledge)
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  // Cached: the Workout tab already subscribes to it.
+  const active = useQuery(api.workouts.getActive)
 
   // Hide instantly on tap; the server round-trip that actually marks it read
   // would otherwise leave the banner on screen for a beat.
@@ -75,64 +65,59 @@ export function NotificationsBanner() {
 
   if (!notifications) return null
   const undismissed = notifications.filter((n) => !dismissed.has(n._id))
-  const visible = undismissed.slice(0, MAX_VISIBLE)
-  if (visible.length === 0) return null
-  // Anything past the third has nowhere to go in this stack, so point at the
-  // inbox rather than silently queueing it behind the others.
-  const overflow = undismissed.length - visible.length
+  // However many friends are training, they take one line between them, so they
+  // never crowd a friend request out of the stack.
+  const training = undismissed.filter((n) => n.kind === 'friend_training')
+  const trainingPeople = new Set(training.map((n) => n.fromUserId)).size
+  const lines = undismissed.filter((n) => n.kind !== 'friend_training' || n === training[0])
+  const current = lines[0]
+  if (!current) return null
+  // Mid-workout the screen belongs to the workout. The bell still shows a dot.
+  if (pathname === '/' && active) return null
 
-  function hide(id: Id<'notifications'>) {
-    setDismissed((prev) => new Set(prev).add(id))
+  function hide(notices: Notification[]) {
+    setDismissed((prev) => new Set([...prev, ...notices.map((n) => n._id)]))
   }
+
+  const markOne = (n: Notification) => markRead({ notificationId: n._id }).catch(() => {})
+  // Everything one line of the stack stands for.
+  const group = (n: Notification) => (n.kind === 'friend_training' ? training : [n])
+  const othersFor = (n: Notification) => (n.kind === 'friend_training' ? trainingPeople - 1 : 0)
 
   async function handleAction(notification: Notification) {
-    hide(notification._id)
-    // Tapping "I'm in" on a ping should hold them accountable outright —
-    // that's the whole call to action, and making the user tap it again in
-    // the thread would be a pointless second step.
-    if (notification.kind === 'ping_received' && notification.pingId) {
-      await acknowledge({ pingId: notification.pingId }).catch(() => {})
-    }
-    await markRead({ notificationId: notification._id }).catch(() => {})
-    navigate(describe(notification).to)
+    hide(group(notification))
+    await Promise.all(group(notification).map(markOne))
+    navigate(describe(notification, othersFor(notification)).to)
   }
 
+  const { text } = describe(current, othersFor(current))
+  const more = lines.length - 1
+
   return (
-    <>
-      {visible.map((notification) => {
-        const { text, actionLabel } = describe(notification)
-        return (
-          <InlineNotice
-            key={notification._id}
-            onDismiss={() => {
-              hide(notification._id)
-              void markRead({ notificationId: notification._id }).catch(() => {})
-            }}
-            action={
-              <Button
-                variant="contained"
-                size="small"
-                onClick={() => void handleAction(notification)}
-              >
-                {actionLabel}
-              </Button>
-            }
-          >
-            {text}
-          </InlineNotice>
-        )
-      })}
-      {overflow > 0 && (
-        <Typography
-          component={Link}
-          to="/notifications"
-          variant="body2"
-          color="primary.main"
-          sx={{ display: 'block', mb: 1.5, textDecoration: 'underline' }}
-        >
-          See all {undismissed.length} notifications
+    <GlassTile sx={{ mb: 2, display: 'flex', alignItems: 'center', pl: 1.5, borderColor: 'rgb(var(--color-accent-rgb) / 0.3)' }}>
+      <ButtonBase
+        onClick={() => void handleAction(current)}
+        sx={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'flex-start', textAlign: 'left' }}
+      >
+        <Typography noWrap variant="body2">
+          {text}
         </Typography>
+      </ButtonBase>
+      {more > 0 && (
+        <Button component={Link} to="/notifications" size="small" aria-label={`See all ${lines.length} notifications`} sx={{ flexShrink: 0, minWidth: 0 }}>
+          +{more}
+        </Button>
       )}
-    </>
+      <IconButton
+        aria-label="Dismiss"
+        sx={{ flexShrink: 0, width: 44, height: 44, color: 'text.secondary' }}
+        onClick={() => {
+          hide(group(current))
+          for (const n of group(current)) void markOne(n)
+        }}
+      >
+        <CloseIcon size={16} />
+      </IconButton>
+    </GlassTile>
   )
 }

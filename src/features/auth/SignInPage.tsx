@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useAuthActions } from '@convex-dev/auth/react'
-import { useAction } from 'convex/react'
+import { useAction, useQuery } from 'convex/react'
 import { Box, Button, TextField, Typography } from '@mui/material'
 import { api } from '../../../convex/_generated/api'
 import { TurnstileWidget } from '../../components/TurnstileWidget'
@@ -28,6 +28,10 @@ export function SignInPage({ initialStep = 'signIn' }: { initialStep?: 'signIn' 
   // Null until Turnstile hands over a token, and back to null when it expires.
   const [challengeToken, setChallengeToken] = useState<string | null>(null)
   const verifyChallenge = useAction(api.turnstile.verifySignupChallenge)
+
+  // Undefined while unknown, which counts as yes. Dev builds print the code to the
+  // Convex log instead of emailing it, so reset still works there.
+  const cannotReset = useQuery(api.emailAuth.canSendEmail) === false && import.meta.env.PROD
 
   function resetMessages() {
     setError(null)
@@ -152,8 +156,8 @@ export function SignInPage({ initialStep = 'signIn' }: { initialStep?: 'signIn' 
               required
               autoComplete="email"
               placeholder="Email"
-              fullWidth
-            />
+              fullWidth slotProps={{ htmlInput: { 'aria-label': 'Email' } }}
+/>
             <TextField
               name="password"
               type="password"
@@ -161,7 +165,7 @@ export function SignInPage({ initialStep = 'signIn' }: { initialStep?: 'signIn' 
               autoComplete={step === 'signIn' ? 'current-password' : 'new-password'}
               placeholder="Password (min. 8 characters)"
               fullWidth
-              slotProps={{ htmlInput: { minLength: 8 } }}
+              slotProps={{ htmlInput: { 'aria-label': 'Password', minLength: 8 } }}
             />
 
             {/* Sign-up only: signing in to an existing account isn't the
@@ -213,10 +217,15 @@ export function SignInPage({ initialStep = 'signIn' }: { initialStep?: 'signIn' 
       {step === 'forgotPassword' && (
         <>
           <Typography color="text.secondary" sx={{ mt: 1, textAlign: 'center' }}>
-            Reset your password.
+            {cannotReset ? "Password reset isn't available on this test site. Create a new account instead." : 'Reset your password.'}
           </Typography>
-          <Box component="form" onSubmit={handleForgotPassword} sx={{ mt: 4, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <TextField name="email" type="email" required autoComplete="email" placeholder="Email" fullWidth />
+          <Box
+            component="form"
+            hidden={cannotReset}
+            onSubmit={handleForgotPassword}
+            sx={{ mt: 4, display: cannotReset ? 'none' : 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <TextField name="email" type="email" required autoComplete="email" placeholder="Email" fullWidth slotProps={{ htmlInput: { 'aria-label': 'Email' } }}
+/>
 
             {error && (
               <Typography variant="body2" color="error">
@@ -255,7 +264,7 @@ export function SignInPage({ initialStep = 'signIn' }: { initialStep?: 'signIn' 
               required
               placeholder="6-digit code"
               fullWidth
-              slotProps={{ htmlInput: { inputMode: 'numeric', style: { textAlign: 'center', letterSpacing: '0.3em', fontSize: '1.125rem' } } }}
+              slotProps={{ htmlInput: { 'aria-label': 'Reset code', inputMode: 'numeric', style: { textAlign: 'center', letterSpacing: '0.3em', fontSize: '1.125rem' } } }}
             />
             <TextField
               value={newPassword}
@@ -265,7 +274,7 @@ export function SignInPage({ initialStep = 'signIn' }: { initialStep?: 'signIn' 
               autoComplete="new-password"
               placeholder="New password (min. 8 characters)"
               fullWidth
-              slotProps={{ htmlInput: { minLength: 8 } }}
+              slotProps={{ htmlInput: { 'aria-label': 'New password', minLength: 8 } }}
             />
 
             {error && (

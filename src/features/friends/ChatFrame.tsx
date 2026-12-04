@@ -1,30 +1,12 @@
 import { Box } from '@mui/material'
-import { useVisualViewport } from '../../lib/useVisualViewport'
+import { AppShell } from '../../components/AppShell'
 
 // The full-screen frame every conversation sits in, in place of the app's
-// header and tab bar: a header row, then the thread and composer. Sized to the
-// visual viewport so the keyboard pushes the composer up rather than covering
-// it. Shared by 1:1 chats (ChatShell) and clan chat (ClanChatPage).
+// header and tab bar: a header row, then the thread and composer. Shared by
+// 1:1 chats (ChatShell) and clan chat (ClanChatPage).
 export function ChatFrame({ header, children }: { header: React.ReactNode; children: React.ReactNode }) {
-  const viewport = useVisualViewport()
   return (
-    <Box
-      sx={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        mx: 'auto',
-        maxWidth: '32rem',
-        display: 'flex',
-        flexDirection: 'column',
-        overflow: 'hidden',
-      }}
-      style={{
-        height: viewport ? viewport.height : '100dvh',
-        transform: viewport ? `translateY(${viewport.offsetTop}px)` : undefined,
-      }}
-    >
+    <AppShell>
       <Box
         component="header"
         sx={{
@@ -44,6 +26,6 @@ export function ChatFrame({ header, children }: { header: React.ReactNode; child
         {header}
       </Box>
       {children}
-    </Box>
+    </AppShell>
   )
 }

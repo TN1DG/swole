@@ -5,6 +5,7 @@ import { errorMessage } from '../../lib/errors'
 import { optimizeImage, type OptimizedImage } from '../../lib/optimizeImage'
 import { LIMITS } from '../../../convex/validation'
 import { EmojiPicker } from './EmojiPicker'
+import { CameraIcon, CloseIcon, GymIcon, PlusIcon, SendIcon, SmileyIcon, SwordsIcon } from '../../components/icons'
 
 export type Attachment = OptimizedImage & { url: string }
 
@@ -17,20 +18,19 @@ function enterSends(): boolean {
 
 export function Composer({
   disabled,
-  canPing,
   canChallenge,
-  pingFlareKey,
+  pingFlareKey = 0,
   onSend,
   onPing,
   onChallenge,
   onTypingChange,
 }: {
   disabled: boolean
-  canPing: boolean
   canChallenge?: boolean
-  pingFlareKey: number
+  pingFlareKey?: number
   onSend: (text: string, attachment: Attachment | null) => void
-  onPing: () => void
+  // Clan chat only; friends are told automatically (convex/trainingAlerts.ts).
+  onPing?: () => void
   // Absent (e.g. in clan chat) hides the Challenge action entirely.
   onChallenge?: () => void
   onTypingChange: (typing: boolean) => void
@@ -146,7 +146,7 @@ export function Composer({
                 sx={{ width: 64, height: 64, objectFit: 'cover', borderRadius: '8px', display: 'block' }}
               />
               <IconButton size="small" aria-label="Remove photo" onClick={removeAttachment}>
-                ✕
+                <CloseIcon />
               </IconButton>
             </>
           ) : (
@@ -165,7 +165,7 @@ export function Composer({
             sx={{ color: 'text.secondary', fontSize: '1.5rem', width: 40, height: 40 }}
             onClick={(e) => setMenuAnchor(e.currentTarget)}
           >
-            +
+            <PlusIcon />
           </IconButton>
           <PingSendFlare triggerKey={pingFlareKey} />
         </Box>
@@ -218,7 +218,7 @@ export function Composer({
             onClick={() => setEmojiOpen((open) => !open)}
             sx={{ flexShrink: 0, width: 38, height: 38, fontSize: '1.125rem' }}
           >
-            🙂
+            <SmileyIcon />
           </IconButton>
         </Box>
         <IconButton
@@ -237,7 +237,7 @@ export function Composer({
             '&.Mui-disabled': { bgcolor: 'surface2.main', color: 'text.disabled' },
           }}
         >
-          ➤
+          <SendIcon />
         </IconButton>
       </Box>
 
@@ -259,17 +259,18 @@ export function Composer({
             fileRef.current?.click()
           }}
         >
-          📷 Photo
+          <CameraIcon />&nbsp; Photo
         </MenuItem>
-        <MenuItem
-          disabled={!canPing}
-          onClick={() => {
-            setMenuAnchor(null)
-            onPing()
-          }}
-        >
-          🏋️ Gym ping
-        </MenuItem>
+        {onPing && (
+          <MenuItem
+            onClick={() => {
+              setMenuAnchor(null)
+              onPing()
+            }}
+          >
+            <GymIcon />&nbsp; Gym ping
+          </MenuItem>
+        )}
         {onChallenge && (
           <MenuItem
             disabled={!canChallenge}
@@ -278,7 +279,7 @@ export function Composer({
               onChallenge()
             }}
           >
-            ⚔️ Challenge
+            <SwordsIcon />&nbsp; Challenge
           </MenuItem>
         )}
       </Menu>

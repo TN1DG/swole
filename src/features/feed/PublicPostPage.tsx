@@ -5,7 +5,7 @@ import { Box, Button, Typography } from '@mui/material'
 import { api } from '../../../convex/_generated/api'
 import { formatWorkoutDate } from '../../lib/dates'
 import { Avatar } from '../../components/Avatar'
-import { BarbellIcon } from '../../components/icons'
+import { BarbellIcon, ChatIcon, HeartOutlineIcon, RepostIcon } from '../../components/icons'
 import { GlassCard } from '../../components/GlassCard'
 import { SignInPage } from '../auth/SignInPage'
 import { brandTokens } from '../../theme/tokens'
@@ -39,7 +39,7 @@ export function PublicPostPage() {
 
   return (
     <Box sx={{ maxWidth: 480, mx: 'auto', px: 2, py: 3, minHeight: '100svh' }}>
-      <Box sx={{ mb: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, color: 'primary.main' }}>
+      <Box sx={{ mb: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, color: 'primary.light' }}>
         <BarbellIcon size={22} />
         <Typography component="span" sx={{ fontWeight: 900, letterSpacing: '0.2em', textTransform: 'uppercase' }}>
           Swole
@@ -62,7 +62,7 @@ export function PublicPostPage() {
         <GlassCard>
           {post.repostedBy && (
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
-              🔁 Reposted by {post.repostedBy}
+              <RepostIcon /> Reposted by {post.repostedBy}
             </Typography>
           )}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
@@ -116,7 +116,7 @@ export function PublicPostPage() {
           {(post.photoUrl || post.cardUrl) && <StatLine post={post} />}
 
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-            ❤️ {post.likeCount} · 💬 {post.commentCount}
+            <HeartOutlineIcon label="Likes" /> {post.likeCount} · <ChatIcon label="Comments" /> {post.commentCount}
           </Typography>
           {join}
         </GlassCard>
