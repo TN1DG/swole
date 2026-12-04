@@ -19,6 +19,7 @@ export function InlineNotice({
   return (
     <GlassCard
       sx={{
+        mt: 1,
         mb: 2,
         display: 'flex',
         alignItems: 'center',
@@ -34,7 +35,7 @@ export function InlineNotice({
         size="small"
         onClick={onDismiss}
         aria-label="Dismiss"
-        sx={{ color: 'text.secondary', flexShrink: 0 }}
+        sx={{ color: 'text.secondary', flexShrink: 0, width: 40, height: 40, my: -0.5, mr: -0.5 }}
       >
         <CloseIcon />
       </IconButton>

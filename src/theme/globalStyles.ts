@@ -62,6 +62,15 @@ export const buildGlobalStyles = (preset: ThemePreset): CSSObject => ({
   '.MuiDialog-container .MuiDialog-paper': {
     maxHeight: 'calc(100% - 32px)',
   },
+  // No browser-blue, underlined links: each one says how it should look.
+  a: {
+    color: 'inherit',
+    textDecoration: 'none',
+  },
+  // The browser's own clear button is bright blue whatever the theme.
+  'input[type="search"]::-webkit-search-cancel-button': {
+    filter: 'grayscale(1) brightness(1.4)',
+  },
   html: {
     // Inherited, so it covers every scroll area. Not `color-scheme: dark`, which
     // would also paint an opaque backdrop behind embedded frames (Turnstile).
