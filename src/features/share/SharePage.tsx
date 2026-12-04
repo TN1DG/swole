@@ -15,6 +15,7 @@ import { formatShortDate } from '../../lib/dates'
 import { CardExportButtons, CardOptions } from './CardExportControls'
 import { GlassTile } from '../../components/GlassTile'
 import { BackIcon, CameraIcon, ImageIcon } from '../../components/icons'
+import { LoadingPage } from '../../components/LoadingRows'
 
 export function SharePage() {
   const { workoutId } = useParams()
@@ -49,9 +50,7 @@ export function SharePage() {
 
   if (detail === undefined)
     return (
-      <Typography sx={{ mt: 4, textAlign: 'center' }} color="text.secondary">
-        Loading…
-      </Typography>
+      <LoadingPage />
     )
   if (detail === null)
     return (

@@ -16,6 +16,7 @@ import { ShareCard } from '../share/ShareCard'
 import { cardToPng } from '../share/useCardExport'
 import { useCoverBlob } from '../share/useCoverBlob'
 import { BackIcon, ImageIcon } from '../../components/icons'
+import { LoadingPage } from '../../components/LoadingRows'
 
 /** Link previews (X, iMessage, WhatsApp…) use 1200×630 pictures. */
 const LINK_CARD_WIDTH = 1200
@@ -119,9 +120,7 @@ export function ComposePostPage() {
 
   if (detail === undefined) {
     return (
-      <Typography sx={{ mt: 4, textAlign: 'center' }} color="text.secondary">
-        Loading…
-      </Typography>
+      <LoadingPage />
     )
   }
   if (detail === null) {

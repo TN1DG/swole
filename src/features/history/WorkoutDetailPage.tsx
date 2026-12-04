@@ -24,6 +24,7 @@ import { ExercisePhoto } from '../workouts/ExercisePhoto'
 import { setBadge, setBadgeColor } from '../workouts/setDisplay'
 import { SetReps } from '../workouts/SetReps'
 import { BackIcon, TrophyIcon } from '../../components/icons'
+import { LoadingPage } from '../../components/LoadingRows'
 
 export function WorkoutDetailPage() {
   const { workoutId } = useParams()
@@ -45,9 +46,7 @@ export function WorkoutDetailPage() {
 
   if (detail === undefined)
     return (
-      <Typography sx={{ mt: 4, textAlign: 'center' }} color="text.secondary">
-        Loading…
-      </Typography>
+      <LoadingPage />
     )
   if (detail === null)
     return (

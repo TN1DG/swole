@@ -10,6 +10,7 @@ import { GlassTile } from '../../components/GlassTile'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { WorkoutCard } from '../workouts/WorkoutCard'
 import { CalendarView } from './CalendarView'
+import { LoadingRows } from '../../components/LoadingRows'
 
 export function HistoryPage() {
   const [tab, setTab] = useState<'workouts' | 'records' | 'calendar'>('workouts')
@@ -48,9 +49,7 @@ function WorkoutList() {
 
   if (status === 'LoadingFirstPage')
     return (
-      <Typography sx={{ mt: 4, textAlign: 'center' }} color="text.secondary">
-        Loading…
-      </Typography>
+      <LoadingRows height={120} />
     )
   if (workouts.length === 0)
     return (
@@ -86,9 +85,7 @@ function RecordList() {
 
   if (records === undefined)
     return (
-      <Typography sx={{ mt: 4, textAlign: 'center' }} color="text.secondary">
-        Loading…
-      </Typography>
+      <LoadingRows height={120} />
     )
   if (records.length === 0)
     return (

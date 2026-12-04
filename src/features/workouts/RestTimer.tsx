@@ -81,7 +81,19 @@ export function RestTimer({ autoStartSignal }: { autoStartSignal: number }) {
   }
 
   return (
-    <GlassTile sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
+    <GlassTile
+      sx={{
+        mt: 2,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 1,
+        ...(running || finished
+          ? // Follows you down the workout while there's something to watch. -16 is
+            // the page's own top padding.
+            { position: 'sticky', top: -16, zIndex: 3, px: 1.5, py: 0.75, bgcolor: 'background.paper', boxShadow: 4 }
+          : { p: 1.5 }),
+      }}
+    >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
         <Typography
           sx={{
@@ -126,9 +138,9 @@ export function RestTimer({ autoStartSignal }: { autoStartSignal: number }) {
           {PRESETS_SEC.map((seconds) => (
             <Chip
               key={seconds}
-              size="small"
               label={formatPreset(seconds)}
               onClick={() => pickDuration(seconds)}
+              sx={{ height: 44, minWidth: 52, borderRadius: '22px' }}
               color={seconds === durationSec ? 'primary' : 'default'}
               variant={seconds === durationSec ? 'filled' : 'outlined'}
             />
