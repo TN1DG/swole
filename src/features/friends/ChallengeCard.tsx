@@ -16,6 +16,7 @@ import {
   myAndTheirStreak,
   timeLeftLabel,
 } from './challengeDisplay'
+import { SwordsIcon } from '../../components/icons'
 
 type ThreadEntry = FunctionReturnType<typeof api.friendThread.getThread>[number]
 export type ChallengeEntry = Extract<ThreadEntry, { type: 'challenge' }>['challenge']
@@ -174,7 +175,7 @@ export function ChallengeCard({
         component="p"
         sx={{ textAlign: 'center', py: 0.5 }}
       >
-        ⚔️ {closedLabel(challenge.status, challenge.isMine, friendName)} ·{' '}
+        <SwordsIcon /> {closedLabel(challenge.status, challenge.isMine, friendName)} ·{' '}
         {challenge.wagerPoints * 2} pot · {weeksText(challenge.weeks)}
       </Typography>
     )
@@ -216,7 +217,7 @@ export function ChallengeCard({
     >
       <Box sx={{ px: 1.5, pt: 1.25, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
         <Typography variant="body2" sx={{ fontWeight: 700 }}>
-          ⚔️ Streak challenge
+          <SwordsIcon /> Streak challenge
         </Typography>
         {pill}
       </Box>

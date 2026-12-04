@@ -8,6 +8,7 @@ import { GlassTile } from '../../components/GlassTile'
 import { MessageBubble } from '../friends/MessageBubble'
 import type { PendingMessage } from '../friends/useMessageQueue'
 import { countUnseen, layoutThread, timeLabel } from '../friends/threadLayout'
+import { ArrowDownIcon, CheckIcon, GymIcon, TrophyIcon } from '../../components/icons'
 
 type Entry = NonNullable<FunctionReturnType<typeof api.clanChat.getThread>>['entries'][number]
 type PingEntry = Extract<Entry, { type: 'ping' }>
@@ -222,7 +223,7 @@ export function ClanMessageList({
           onClick={() => scroller.current?.scrollTo({ top: 0 })}
           sx={{ position: 'absolute', bottom: 12, left: '50%', transform: 'translateX(-50%)', borderRadius: '999px' }}
         >
-          ↓ {unseenCount === 1 ? 'New message' : `${unseenCount} new messages`}
+          <ArrowDownIcon />&nbsp;{unseenCount === 1 ? 'New message' : `${unseenCount} new messages`}
         </Button>
       )}
     </Box>
@@ -242,7 +243,7 @@ function PingCard({ entry, onRespond }: { entry: PingEntry; onRespond: () => voi
   return (
     <GlassTile sx={{ p: 1.5, mx: 'auto', maxWidth: 360, width: '100%', textAlign: 'center' }}>
       <Typography sx={{ fontWeight: 600 }}>
-        💪 {who} pinged {to}
+        <GymIcon /> {who} pinged {to}
       </Typography>
       <Typography variant="caption" color="text.secondary">
         Heading to the gym · {timeLabel(entry.ts)}
@@ -266,11 +267,11 @@ function PingCard({ entry, onRespond }: { entry: PingEntry; onRespond: () => voi
       <Box sx={{ mt: 1 }}>
         {ping.canRespond ? (
           <Button size="small" variant="contained" onClick={onRespond}>
-            I'm going 🙋
+            I'm going
           </Button>
         ) : ping.iAmGoing ? (
           <Typography variant="caption" color="primary.main" sx={{ fontWeight: 600 }}>
-            You're going ✓
+            You're going <CheckIcon />
           </Typography>
         ) : !ping.open && !isMine ? (
           <Typography variant="caption" color="text.secondary">
@@ -295,7 +296,7 @@ function MvpCard({ entry }: { entry: MvpEntry }) {
         borderColor: 'rgb(var(--color-accent-rgb) / 0.5)',
       }}
     >
-      <Typography sx={{ fontSize: 28, lineHeight: 1 }}>🏆</Typography>
+      <TrophyIcon size={32} color="var(--color-pr)" />
       <Box sx={{ mt: 0.75, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
         <Avatar src={entry.winner.avatarUrl} name={entry.winner.displayName} size={28} />
         <Typography sx={{ fontWeight: 700 }}>

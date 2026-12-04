@@ -29,6 +29,26 @@ export function isKeyboardTarget(el: Element | null): el is HTMLElement {
   return el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable === true)
 }
 
+// How much clear space to leave above and below a field scrolled into view.
+const FIELD_MARGIN = 64
+
+/**
+ * Brings a field into view by scrolling only the area it lives in. Not
+ * scrollIntoView, which scrolls *every* ancestor it can, the fixed shell and the
+ * document included, and so shifts the whole app.
+ */
+export function revealField(field: HTMLElement) {
+  let area = field.parentElement
+  while (area && !/auto|scroll/.test(getComputedStyle(area).overflowY)) area = area.parentElement
+  if (!area || area === document.body || area === document.documentElement) return
+  const inner = field.getBoundingClientRect()
+  const outer = area.getBoundingClientRect()
+  const below = inner.bottom + FIELD_MARGIN - outer.bottom
+  const above = outer.top + FIELD_MARGIN - inner.top
+  if (below > 0) area.scrollTop += below
+  else if (above > 0) area.scrollTop -= above
+}
+
 let keyboardOpen = false
 const listeners = new Set<() => void>()
 
@@ -64,7 +84,9 @@ export function trackAppViewport(): () => void {
     }
     tallest = Math.max(tallest, vv.height)
 
-    const bottomInset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
+    // The layout viewport, which a keyboard never changes on iOS. Not innerHeight:
+    // some iOS browsers shrink it along with the visual viewport.
+    const bottomInset = Math.max(0, root.clientHeight - vv.height - vv.offsetTop)
     root.style.setProperty('--app-height', `${vv.height}px`)
     root.style.setProperty('--app-offset-top', `${vv.offsetTop}px`)
     root.style.setProperty('--app-bottom-inset', `${bottomInset}px`)
@@ -74,9 +96,12 @@ export function trackAppViewport(): () => void {
     const opening = open && !keyboardOpen
     setKeyboardOpen(open)
     if (opening) {
-      // After the shell has taken its new size, so "nearest" is judged
-      // against what is actually visible.
-      requestAnimationFrame(() => focused.scrollIntoView?.({ block: 'nearest' }))
+      // After the shell has taken its new size.
+      requestAnimationFrame(() => {
+        revealField(focused)
+        // The field is visible where it is, so undo the pan iOS made to show it.
+        if (vv.offsetTop > 0) window.scrollTo(0, 0)
+      })
     }
   }
   const schedule = () => {

@@ -18,6 +18,7 @@ import { ClansPanel } from '../clans/ClansPanel'
 import { formatLastActivity } from './activityLabel'
 import { conversationTimeLabel } from './threadLayout'
 import { isFreshNowPlaying } from '../spotify/freshness'
+import { CameraIcon, HeadphonesIcon, ShieldIcon, SwordsIcon, TrophyIcon } from '../../components/icons'
 
 type LastActivity = FunctionReturnType<typeof api.friendThread.lastActivity>[number]
 
@@ -356,7 +357,13 @@ function ConversationRow({
             sx={{ flex: 1, minWidth: 0, fontWeight: hasUnread ? 600 : 400 }}
           >
             {preview
-              ? `${preview.icon ? `${preview.icon} ` : ''}${preview.text}`
+              ? (
+                <>
+                  {preview.icon === 'photo' ? <CameraIcon /> : preview.icon === 'won' ? <TrophyIcon /> : preview.icon === 'challenge' ? <SwordsIcon /> : null}
+                  {preview.icon && ' '}
+                  {preview.text}
+                </>
+              )
               : `Say hi to ${friend.displayName}`}
           </Typography>
           {hasUnread && (
@@ -365,7 +372,7 @@ function ConversationRow({
         </Box>
         {friend.nowPlaying && isFreshNowPlaying(friend.nowPlaying.updatedAt, now) && (
           <Typography noWrap variant="caption" color="success.main" sx={{ display: 'block' }}>
-            🎧 {friend.nowPlaying.trackName} — {friend.nowPlaying.artists}
+            <HeadphonesIcon /> {friend.nowPlaying.trackName} — {friend.nowPlaying.artists}
           </Typography>
         )}
       </Box>
@@ -403,7 +410,7 @@ function ClanConversationRow({
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
             <Typography noWrap sx={{ flex: 1, minWidth: 0, fontWeight: unread ? 700 : 500 }}>
-              🛡️ {clanChat.name}
+              <ShieldIcon /> {clanChat.name}
             </Typography>
             {last && (
               <Typography

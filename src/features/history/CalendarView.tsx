@@ -7,6 +7,7 @@ import { formatDuration } from '../../../convex/fitness'
 import { useWeightUnit } from '../../lib/useWeightUnit'
 import { ProgressRing } from '../../components/ProgressRing'
 import { GlassTile } from '../../components/GlassTile'
+import { BackIcon, ChevronRightIcon } from '../../components/icons'
 
 const WEEKDAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
@@ -75,11 +76,11 @@ export function CalendarView() {
 
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <IconButton aria-label="Previous month" sx={{ color: 'text.secondary' }} onClick={() => changeMonth(-1)}>
-          ←
+          <BackIcon />
         </IconButton>
         <Typography sx={{ fontWeight: 600 }}>{monthLabel}</Typography>
         <IconButton aria-label="Next month" sx={{ color: 'text.secondary' }} onClick={() => changeMonth(1)}>
-          →
+          <ChevronRightIcon />
         </IconButton>
       </Box>
 

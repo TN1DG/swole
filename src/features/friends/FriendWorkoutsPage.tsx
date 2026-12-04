@@ -6,6 +6,7 @@ import type { Id } from '../../../convex/_generated/dataModel'
 import { WorkoutCard } from '../workouts/WorkoutCard'
 import { TrainingNow } from './TrainingNow'
 import { NowPlayingCard } from '../spotify/NowPlayingCard'
+import { BackIcon } from '../../components/icons'
 
 // Read-only: a friend's (or a public opt-in user's) workout history. Same
 // card shape as your own History tab; tapping one opens a read-only detail
@@ -17,7 +18,7 @@ export function FriendWorkoutsPage() {
   return (
     <Box>
       <Typography component={Link} to="/friends" variant="body2" color="text.secondary" sx={{ textDecoration: 'none' }}>
-        ← Friends
+        <BackIcon /> Friends
       </Typography>
 
       {data === undefined ? (

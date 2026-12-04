@@ -69,7 +69,7 @@ function renderWorkout(
   return render(<ActiveWorkout workout={workoutWith(sets)} onFinished={vi.fn()} />)
 }
 
-const trophies = () => screen.queryAllByText(/🏆/)
+const trophies = () => screen.queryAllByLabelText('Record').map((icon) => icon.parentElement!)
 
 beforeEach(() => {
   state.queries.clear()

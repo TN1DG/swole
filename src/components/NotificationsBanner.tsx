@@ -25,7 +25,7 @@ function describe(notification: Notification, trainingOthers = 0): { text: strin
     case 'friend_training': {
       const others = trainingOthers > 0 ? ` and ${trainingOthers} other${trainingOthers > 1 ? 's' : ''}` : ''
       return {
-        text: `${who}${others} ${trainingOthers > 0 ? 'are' : 'is'} in the gym 💪`,
+        text: `${who}${others} ${trainingOthers > 0 ? 'are' : 'is'} in the gym`,
         actionLabel: 'View',
         to: trainingOthers > 0 ? '/notifications' : `/friends/${notification.fromUserId}`,
       }

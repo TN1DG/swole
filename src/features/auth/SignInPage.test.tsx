@@ -18,6 +18,7 @@ vi.mock('@convex-dev/auth/react', () => ({
 }))
 vi.mock('convex/react', () => ({
   useAction: () => verifyChallenge,
+  useQuery: () => undefined,
 }))
 vi.mock('../../lib/serviceWorker', () => ({
   updateServiceWorker: () => updateServiceWorker(),

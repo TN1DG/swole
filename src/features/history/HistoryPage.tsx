@@ -4,7 +4,7 @@ import { Box, Button, Typography } from '@mui/material'
 import { api } from '../../../convex/_generated/api'
 import { formatShortDate } from '../../lib/dates'
 import { useWeightUnit } from '../../lib/useWeightUnit'
-import { BarbellIcon } from '../../components/icons'
+import { BarbellIcon, TrophyIcon } from '../../components/icons'
 import { FirstVisitTip } from '../../components/FirstVisitTip'
 import { GlassTile } from '../../components/GlassTile'
 import { SegmentedControl } from '../../components/SegmentedControl'
@@ -93,7 +93,7 @@ function RecordList() {
   if (records.length === 0)
     return (
       <Typography sx={{ mt: 4, textAlign: 'center' }} color="text.secondary">
-        🏆 Finish a workout to set your first records.
+        <TrophyIcon color="var(--color-pr)" /> Finish a workout to set your first records.
       </Typography>
     )
 
@@ -109,7 +109,7 @@ function RecordList() {
           <Box>
             <Typography sx={{ fontWeight: 500 }}>{r.exercise?.name ?? '?'}</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-              🏆 {formatWeightWithUnit(r.bestWeightKg)} × {r.bestWeightReps} · est. 1RM{' '}
+              <TrophyIcon color="var(--color-pr)" /> {formatWeightWithUnit(r.bestWeightKg)} × {r.bestWeightReps} · est. 1RM{' '}
               {formatWeightWithUnit(r.bestEst1rm)}
             </Typography>
           </Box>

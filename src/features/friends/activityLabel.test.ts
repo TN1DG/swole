@@ -20,27 +20,27 @@ describe('formatLastActivity', () => {
   it('formats every challenge status/outcome combination', () => {
     expect(
       formatLastActivity({ friendId, ts, kind: 'challenge', isMine: true, status: 'pending', outcome: null }),
-    ).toEqual({ icon: '⚔️', text: 'Challenge sent' })
+    ).toEqual({ icon: 'challenge', text: 'Challenge sent' })
     expect(
       formatLastActivity({ friendId, ts, kind: 'challenge', isMine: false, status: 'pending', outcome: null }),
-    ).toEqual({ icon: '⚔️', text: 'New challenge' })
+    ).toEqual({ icon: 'challenge', text: 'New challenge' })
     expect(
       formatLastActivity({ friendId, ts, kind: 'challenge', isMine: true, status: 'active', outcome: null }),
-    ).toEqual({ icon: '⚔️', text: 'Challenge active' })
+    ).toEqual({ icon: 'challenge', text: 'Challenge active' })
     expect(
       formatLastActivity({ friendId, ts, kind: 'challenge', isMine: true, status: 'resolved', outcome: 'won' }),
-    ).toEqual({ icon: '🏆', text: 'You won the challenge!' })
+    ).toEqual({ icon: 'won', text: 'You won the challenge!' })
     expect(
       formatLastActivity({ friendId, ts, kind: 'challenge', isMine: true, status: 'resolved', outcome: 'lost' }),
-    ).toEqual({ icon: '⚔️', text: 'Challenge lost' })
+    ).toEqual({ icon: 'challenge', text: 'Challenge lost' })
     expect(
       formatLastActivity({ friendId, ts, kind: 'challenge', isMine: true, status: 'resolved', outcome: 'tied' }),
-    ).toEqual({ icon: '⚔️', text: 'Challenge tied' })
+    ).toEqual({ icon: 'challenge', text: 'Challenge tied' })
     expect(
       formatLastActivity({ friendId, ts, kind: 'challenge', isMine: true, status: 'declined', outcome: null }),
-    ).toEqual({ icon: '⚔️', text: 'Challenge declined' })
+    ).toEqual({ icon: 'challenge', text: 'Challenge declined' })
     expect(
       formatLastActivity({ friendId, ts, kind: 'challenge', isMine: true, status: 'cancelled', outcome: null }),
-    ).toEqual({ icon: '⚔️', text: 'Challenge cancelled' })
+    ).toEqual({ icon: 'challenge', text: 'Challenge cancelled' })
   })
 })

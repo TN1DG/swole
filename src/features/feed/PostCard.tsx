@@ -14,6 +14,7 @@ import { GlassTile } from '../../components/GlassTile'
 import { StoredImage } from '../../components/StoredImage'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { tokens } from '../../theme/tokens'
+import { ChatIcon, HeartFilledIcon, HeartOutlineIcon, LinkIcon, RepostIcon, TrophyIcon } from '../../components/icons'
 
 export type FeedPost = FunctionReturnType<typeof api.feed.friendsFeed>['posts'][number]
 
@@ -35,7 +36,12 @@ export function StatLine({ post: p }: { post: WorkoutSnapshot }) {
       <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
         {p.durationMs !== null && `${formatDuration(p.durationMs)} · `}
         {formatWeightWithUnit(p.volumeKg ?? 0)} · {p.setCount ?? 0} sets
-        {(p.prCount ?? 0) > 0 && ` · 🏆 ${p.prCount}`}
+        {(p.prCount ?? 0) > 0 && (
+          <>
+            {' · '}
+            <TrophyIcon color="var(--color-pr)" label="Records" /> {p.prCount}
+          </>
+        )}
       </Typography>
       {p.exerciseNames.length > 0 && (
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
@@ -173,7 +179,7 @@ export function PostCard({ post }: { post: FeedPost }) {
           sx={{ color: post.likedByMe ? 'primary.main' : 'text.secondary', minWidth: 0 }}
           onClick={() => void run(() => toggleLike({ postId: post._id }))}
         >
-          {post.likedByMe ? '❤️' : '🤍'} {post.likeCount}
+          {post.likedByMe ? <HeartFilledIcon label="Liked" /> : <HeartOutlineIcon label="Like" />}&nbsp;{post.likeCount}
         </Button>
         <Button
           component={Link}
@@ -182,7 +188,7 @@ export function PostCard({ post }: { post: FeedPost }) {
           color="inherit"
           sx={{ color: 'text.secondary', minWidth: 0 }}
         >
-          💬 {post.commentCount}
+          <ChatIcon label="Comments" />&nbsp;{post.commentCount}
         </Button>
         {/* Only public posts can be reposted — see convex/feed.ts:repost for
             why a friends-only repost cannot be made safe. */}
@@ -193,7 +199,7 @@ export function PostCard({ post }: { post: FeedPost }) {
             sx={{ color: 'text.secondary', minWidth: 0 }}
             onClick={() => void run(() => repost({ postId: post._id }))}
           >
-            🔁 {post.repostCount}
+            <RepostIcon label="Repost" />&nbsp;{post.repostCount}
           </Button>
         )}
         {/* Only public posts have a link worth sharing: a friends-only one
@@ -206,7 +212,14 @@ export function PostCard({ post }: { post: FeedPost }) {
             sx={{ color: 'text.secondary', minWidth: 0, ml: 'auto' }}
             onClick={() => void sharePost()}
           >
-            {linkCopied ? 'Link copied' : '🔗 Share'}
+            {linkCopied ? (
+              'Link copied'
+            ) : (
+              <>
+                <LinkIcon />
+                &nbsp;Share
+              </>
+            )}
           </Button>
         )}
       </Box>

@@ -6,6 +6,7 @@ import type { Id } from '../../../convex/_generated/dataModel'
 import { ExercisePicker } from '../workouts/ExercisePicker'
 import { GlassTile } from '../../components/GlassTile'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { BackIcon, ChevronDownIcon, ChevronUpIcon, CloseIcon } from '../../components/icons'
 
 export type RoutineDraft = {
   _id?: Id<'routines'>
@@ -87,7 +88,7 @@ export function RoutineEditor({ initial, onClose }: Props) {
         color="text.secondary"
         sx={{ border: 'none', bgcolor: 'transparent', p: 0, cursor: 'pointer', font: 'inherit' }}
       >
-        ← Routines
+        <BackIcon /> Routines
       </Typography>
 
       <Typography variant="h4" sx={{ mt: 1, fontWeight: 'bold' }}>
@@ -114,10 +115,10 @@ export function RoutineEditor({ initial, onClose }: Props) {
               {/* reorder */}
               <Box sx={{ display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
                 <IconButton size="small" onClick={() => move(i, -1)} aria-label="Move up" sx={{ color: 'text.secondary', py: 0.25 }}>
-                  ▲
+                  <ChevronUpIcon />
                 </IconButton>
                 <IconButton size="small" onClick={() => move(i, 1)} aria-label="Move down" sx={{ color: 'text.secondary', py: 0.25 }}>
-                  ▼
+                  <ChevronDownIcon />
                 </IconButton>
               </Box>
 
@@ -129,7 +130,7 @@ export function RoutineEditor({ initial, onClose }: Props) {
                 sx={{ flexShrink: 0, color: 'text.secondary' }}
                 onClick={() => setExercises((list) => list.filter((_, j) => j !== i))}
               >
-                ✕
+                <CloseIcon />
               </IconButton>
             </Box>
 

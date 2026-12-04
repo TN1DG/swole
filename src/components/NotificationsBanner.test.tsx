@@ -37,7 +37,7 @@ beforeEach(() => vi.clearAllMocks())
 describe('NotificationsBanner', () => {
   it('says who is training', () => {
     show(notice('1', 'friend_training', 'Ada'))
-    expect(screen.getByText('Ada is in the gym 💪')).toBeInTheDocument()
+    expect(screen.getByText('Ada is in the gym')).toBeInTheDocument()
   })
 
   it('gives everyone training one line, leaving room for the rest', () => {
@@ -47,7 +47,7 @@ describe('NotificationsBanner', () => {
       notice('3', 'friend_training', 'Cy'),
       notice('4', 'friend_request_received', 'Di'),
     )
-    expect(screen.getByText('Ada and 2 others are in the gym 💪')).toBeInTheDocument()
+    expect(screen.getByText('Ada and 2 others are in the gym')).toBeInTheDocument()
     expect(screen.getByText('Di sent you a friend request')).toBeInTheDocument()
   })
 

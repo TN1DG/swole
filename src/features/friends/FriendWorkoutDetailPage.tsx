@@ -11,6 +11,7 @@ import { GlassTile } from '../../components/GlassTile'
 import { ExercisePhotoView } from '../workouts/ExercisePhoto'
 import { setBadge, setBadgeColor } from '../workouts/setDisplay'
 import { SetReps } from '../workouts/SetReps'
+import { BackIcon, TrophyIcon } from '../../components/icons'
 
 // Read-only detail for a friend's (or public opt-in user's) workout — same
 // set-by-set breakdown as your own WorkoutDetailPage, minus anything that
@@ -57,7 +58,7 @@ export function FriendWorkoutDetailPage() {
   return (
     <Box>
       <Typography component={Link} to={`/friends/${userId}`} variant="body2" color="text.secondary" sx={{ textDecoration: 'none' }}>
-        ← {detail.owner.displayName}
+        <BackIcon /> {detail.owner.displayName}
       </Typography>
 
       <Box sx={{ mt: 1, display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 1 }}>
@@ -82,7 +83,7 @@ export function FriendWorkoutDetailPage() {
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
               <Typography sx={{ minWidth: 0, fontWeight: 600 }}>
                 {entry.exercise.name}
-                {prSet.has(entry.exercise._id) && ' 🏆'}
+                {prSet.has(entry.exercise._id) && <> <TrophyIcon color="var(--color-pr)" label="Record" /></>}
               </Typography>
               {entry.photo && <ExercisePhotoView photo={entry.photo} name={entry.exercise.name} />}
             </Box>

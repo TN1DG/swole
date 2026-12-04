@@ -5,7 +5,7 @@ import { api } from '../../../convex/_generated/api'
 import type { Doc } from '../../../convex/_generated/dataModel'
 import { MUSCLE_GROUPS } from '../../../convex/constants'
 import { useWeightUnit } from '../../lib/useWeightUnit'
-import { BarbellIcon, HeartOutlineIcon } from '../../components/icons'
+import { BarbellIcon, HeartFilledIcon, HeartOutlineIcon, TrophyIcon } from '../../components/icons'
 import { FirstVisitTip } from '../../components/FirstVisitTip'
 import { ExerciseDetail } from './ExerciseDetail'
 import { ExerciseForm } from './ExerciseForm'
@@ -57,13 +57,16 @@ export function ExercisesTab({ initialFavoritesOnly = false }: { initialFavorite
       <FirstVisitTip tabKey={favoritesOnly ? 'favorites' : 'exercises'} />
 
       {/* Search */}
-      <TextField
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder="Search exercises…"
-        fullWidth
-        sx={{ mt: 2 }}
-      />
+      {/* Sticky, or a list getting shorter as you type would scroll the search
+          box you're typing in out from under you. */}
+      <Box sx={{ position: 'sticky', top: -16, zIndex: 2, mt: 1, mx: -0.5, px: 0.5, py: 1, bgcolor: 'background.default' }}>
+        <TextField
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search exercises…"
+          fullWidth
+        />
+      </Box>
 
       {/* Muscle group + favorites filter chips */}
       <Box
@@ -77,7 +80,8 @@ export function ExercisesTab({ initialFavoritesOnly = false }: { initialFavorite
           sx={groupFilter === null ? undefined : { bgcolor: 'surface2.main', color: 'text.secondary' }}
         />
         <Chip
-          label={favoritesOnly ? '❤️ Favorites' : '🤍 Favorites'}
+          icon={favoritesOnly ? <HeartFilledIcon size={16} /> : <HeartOutlineIcon size={16} />}
+          label="Favorites"
           clickable
           onClick={() => setFavoritesOnly((v) => !v)}
           color={favoritesOnly ? 'primary' : undefined}
@@ -153,8 +157,13 @@ export function ExercisesTab({ initialFavoritesOnly = false }: { initialFavorite
                       </Typography>
                       <Typography noWrap variant="body2" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                         {ex.equipment}
-                        {recordByExercise.has(ex._id) &&
-                          ` · 🏆 ${formatWeightWithUnit(recordByExercise.get(ex._id)!.bestWeightKg)}`}
+                        {recordByExercise.has(ex._id) && (
+                          <>
+                            {' · '}
+                            <TrophyIcon color="var(--color-pr)" label="Record" />{' '}
+                            {formatWeightWithUnit(recordByExercise.get(ex._id)!.bestWeightKg)}
+                          </>
+                        )}
                       </Typography>
                     </Box>
                     {ex.isCustom && (
@@ -170,7 +179,7 @@ export function ExercisesTab({ initialFavoritesOnly = false }: { initialFavorite
                     onClick={() => void toggleFavorite({ exerciseId: ex._id })}
                     sx={{ position: 'absolute', top: '50%', right: 12, transform: 'translateY(-50%)', fontSize: '1.125rem' }}
                   >
-                    {favoriteIdSet.has(ex._id) ? '❤️' : '🤍'}
+                    {favoriteIdSet.has(ex._id) ? <HeartFilledIcon color="var(--color-error)" /> : <HeartOutlineIcon />}
                   </IconButton>
                 </GlassTile>
               ))}

@@ -95,7 +95,7 @@ export function RestTimer({ autoStartSignal }: { autoStartSignal: number }) {
           {formatDuration(running || finished ? remainingMs : durationSec * 1000)}
         </Typography>
         <Typography variant="caption" color="text.secondary" sx={{ flex: 1 }}>
-          {finished ? 'Rest complete 💪' : running ? 'Resting…' : 'Rest timer'}
+          {finished ? 'Rest complete' : running ? 'Resting…' : 'Rest timer'}
         </Typography>
 
         {running && (

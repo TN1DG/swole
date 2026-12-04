@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Box, IconButton } from '@mui/material'
 import { GlassCard } from './GlassCard'
+import { CloseIcon } from './icons'
 
 // Shared shell for a dismissible, single-line notice banner — replaces the
 // identical markup previously duplicated between an earlier banner and
@@ -35,7 +36,7 @@ export function InlineNotice({
         aria-label="Dismiss"
         sx={{ color: 'text.secondary', flexShrink: 0 }}
       >
-        ✕
+        <CloseIcon />
       </IconButton>
     </GlassCard>
   )
