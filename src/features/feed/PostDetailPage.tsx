@@ -10,6 +10,7 @@ import { Avatar } from '../../components/Avatar'
 import { PostCard } from './PostCard'
 import { LIMITS } from '../../../convex/validation'
 import { BackIcon, CloseIcon } from '../../components/icons'
+import { LoadingPage } from '../../components/LoadingRows'
 
 export function PostDetailPage() {
   const { postId } = useParams()
@@ -40,9 +41,7 @@ export function PostDetailPage() {
 
   if (data === undefined) {
     return (
-      <Typography sx={{ mt: 4, textAlign: 'center' }} color="text.secondary">
-        Loading…
-      </Typography>
+      <LoadingPage />
     )
   }
   if (data === null) {

@@ -1,9 +1,11 @@
+import { Suspense } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useQuery } from 'convex/react'
 import { Badge, Box, useTheme } from '@mui/material'
 import { api } from '../../convex/_generated/api'
 import { NotificationsBanner } from './NotificationsBanner'
 import { AppShell } from './AppShell'
+import { LoadingPage } from './LoadingRows'
 import { Avatar } from './Avatar'
 import { useKeyboardOpen } from '../lib/appViewport'
 import { WhatsNewGate } from '../features/releases/WhatsNewDialog'
@@ -144,7 +146,11 @@ export function AppLayout() {
       >
         <NotificationsBanner />
         <WhatsNewGate />
-        <Outlet />
+        {/* Inside the shell, so opening a page for the first time never blanks
+            the header and tab bar while its code downloads. */}
+        <Suspense fallback={<LoadingPage />}>
+          <Outlet />
+        </Suspense>
       </Box>
 
       {/* Bottom tab bar — floating pill, inset from the screen edges. This

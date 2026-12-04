@@ -12,6 +12,7 @@ import { GlassCard } from '../../components/GlassCard'
 import { GlassTile } from '../../components/GlassTile'
 import { ActiveWorkout, type FinishSummary } from './ActiveWorkout'
 import { WorkoutFeedbackPrompt } from './WorkoutFeedbackPrompt'
+import { LoadingPage } from '../../components/LoadingRows'
 
 export function WorkoutsPage() {
   const active = useQuery(api.workouts.getActive)
@@ -23,9 +24,7 @@ export function WorkoutsPage() {
 
   if (active === undefined) {
     return (
-      <Typography sx={{ mt: 8, textAlign: 'center' }} color="text.secondary">
-        Loading…
-      </Typography>
+      <LoadingPage />
     )
   }
 

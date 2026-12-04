@@ -93,6 +93,8 @@ export const buildTheme = (preset: ThemePreset) => createTheme({
           textTransform: 'none',
           fontWeight: 600,
           borderRadius: 12,
+          // A thumb's worth, whatever the label's size.
+          ...(ownerState.size === 'small' && { minHeight: 40 }),
           // Replaces the old `btn-glow` utility — every contained/primary
           // button gets the rust glow automatically instead of needing the
           // class added by hand at each call site.

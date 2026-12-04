@@ -5,6 +5,7 @@ import { Box, Button, ButtonBase, IconButton, TextField, Typography } from '@mui
 import { api } from '../../../convex/_generated/api'
 import type { Doc } from '../../../convex/_generated/dataModel'
 import { beatsRecord, behindRecord, epley1rm, formatDuration } from '../../../convex/fitness'
+import { LIMITS } from '../../../convex/validation'
 import { useWeightUnit } from '../../lib/useWeightUnit'
 import { ExerciseDetail } from '../exercises/ExerciseDetail'
 import { ExercisePhoto } from './ExercisePhoto'
@@ -142,9 +143,7 @@ export function ActiveWorkout({ workout, onFinished }: Props) {
 
       <NowPlayingCard userId={workout.ownerId} isSelf />
 
-      <Box sx={{ mt: 2 }}>
-        <RestTimer autoStartSignal={restSignal} />
-      </Box>
+      <RestTimer autoStartSignal={restSignal} />
 
       {/* Exercise cards */}
       <Box sx={{ mt: 2.5, display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -221,7 +220,7 @@ function ElapsedTimer({ since }: { since: number }) {
 
 // ---------- one exercise with its set rows ----------
 
-const SET_ROW_COLUMNS = '2.5rem 1fr 1fr 2.75rem 2rem'
+const SET_ROW_COLUMNS = '2.5rem 1fr 1fr 2.75rem 2.25rem'
 // 4px, not 8px. Everything except the two weight/reps columns is a fixed
 // width, so every pixel of gap comes straight out of the number fields —
 // which are the narrowest thing on the app's narrowest screen.
@@ -291,6 +290,9 @@ function ExerciseCard({
     if (beatsRecord(bestBy1rm.weightKg, bestBy1rm.reps, record)) return bestBy1rm._id
     return null
   }, [entry.sets, record])
+
+  // The set you're on: the only one that gets steppers, to keep cards short.
+  const nextSetId = entry.sets.find((s) => !s.completed)?._id
 
   return (
     <GlassTile component="section" sx={{ p: 1.5 }}>
@@ -381,6 +383,7 @@ function ExerciseCard({
         {entry.sets.map((set) => (
           <SetRow
             key={set._id}
+            showSteppers={set._id === nextSetId}
             set={set}
             record={record}
             isPr={set._id === prSetId}
@@ -445,12 +448,14 @@ function nextKind(set: Pick<Doc<'sets'>, 'isWarmup' | 'toFailure'>) {
 
 function SetRow({
   set,
+  showSteppers,
   record,
   isPr,
   onSaveError,
   onSetCompleted,
 }: {
   set: Doc<'sets'>
+  showSteppers: boolean
   record: { bestWeightKg: number; bestEst1rm: number } | undefined
   /** Decided by the parent, which can see the other sets — see `prSetId`. */
   isPr: boolean
@@ -480,7 +485,36 @@ function SetRow({
   const conquered =
     set.completed && !set.isWarmup && behindRecord(set.weightKg, set.reps, record)
 
+  // Steppers save once you stop tapping, not on every tap. `pending` holds what to
+  // save, so leaving the screen first can't lose it.
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pending = useRef<(() => void) | null>(null)
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current)
+      pending.current?.()
+    },
+    [],
+  )
+
+  function nudge(field: 'weight' | 'reps', delta: number) {
+    const nextWeight = field === 'weight' ? Math.min(LIMITS.weightKg, Math.max(0, parsedWeight + delta)) : parsedWeight
+    const nextReps = field === 'reps' ? Math.min(LIMITS.reps, Math.max(0, parsedReps + delta)) : parsedReps
+    if (field === 'weight') setWeight(nextWeight > 0 ? String(nextWeight) : '')
+    else setReps(nextReps > 0 ? String(nextReps) : '')
+
+    if (timer.current) clearTimeout(timer.current)
+    pending.current = () => {
+      pending.current = null
+      updateSet({ setId: set._id, weightKg: nextWeight, reps: nextReps }).catch(onSaveError)
+    }
+    timer.current = setTimeout(() => pending.current?.(), 600)
+  }
+
   function commit(extra?: { completed?: boolean }) {
+    // This carries the same numbers, so a waiting stepper save is redundant.
+    if (timer.current) clearTimeout(timer.current)
+    pending.current = null
     updateSet({
       setId: set._id,
       weightKg: parsedWeight,
@@ -489,7 +523,7 @@ function SetRow({
     }).catch(onSaveError)
   }
 
-  return (
+  const row = (
     <Box
       sx={{
         display: 'grid',
@@ -608,10 +642,51 @@ function SetRow({
         size="small"
         aria-label="Remove set"
         sx={{ justifySelf: 'center', color: 'text.secondary' }}
-        onClick={() => removeSet({ setId: set._id }).catch(onSaveError)}
+        onClick={() => {
+          if (timer.current) clearTimeout(timer.current)
+          pending.current = null
+          removeSet({ setId: set._id }).catch(onSaveError)
+        }}
       >
         <CloseIcon />
       </IconButton>
     </Box>
+  )
+
+  // Always the same shape, so gaining or losing the steppers can't remount the
+  // fields and drop the keyboard.
+  return (
+    <>
+      {row}
+      {showSteppers && (
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 0.5, mb: 0.5 }}>
+        {(
+          [
+            ['−2.5 kg', 'weight', -2.5],
+            ['+2.5 kg', 'weight', 2.5],
+            ['−1 rep', 'reps', -1],
+            ['+1 rep', 'reps', 1],
+          ] as const
+        ).map(([label, field, delta]) => (
+          <ButtonBase
+            key={label}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => nudge(field, delta)}
+            sx={{
+              minHeight: 40,
+              borderRadius: '8px',
+              bgcolor: 'surface2.main',
+              color: 'text.secondary',
+              fontSize: '0.8125rem',
+              fontWeight: 600,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {label}
+          </ButtonBase>
+        ))}
+      </Box>
+      )}
+    </>
   )
 }

@@ -8,6 +8,7 @@ import { useWeightUnit } from '../../lib/useWeightUnit'
 import { ProgressRing } from '../../components/ProgressRing'
 import { GlassTile } from '../../components/GlassTile'
 import { BackIcon, ChevronRightIcon } from '../../components/icons'
+import { LoadingRows } from '../../components/LoadingRows'
 
 const WEEKDAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
@@ -45,9 +46,7 @@ export function CalendarView() {
 
   if (profile === undefined || workouts === undefined) {
     return (
-      <Typography sx={{ mt: 4, textAlign: 'center' }} color="text.secondary">
-        Loading…
-      </Typography>
+      <LoadingRows rows={1} height={320} />
     )
   }
 

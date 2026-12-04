@@ -11,6 +11,7 @@ import { ExerciseDetail } from './ExerciseDetail'
 import { ExerciseForm } from './ExerciseForm'
 import { GlassTile } from '../../components/GlassTile'
 import { noScrollbarSx } from '../../theme/noScrollbar'
+import { LoadingRows } from '../../components/LoadingRows'
 
 export function ExercisesTab({ initialFavoritesOnly = false }: { initialFavoritesOnly?: boolean }) {
   // Reactive: re-renders automatically whenever exercises change on the server.
@@ -105,9 +106,7 @@ export function ExercisesTab({ initialFavoritesOnly = false }: { initialFavorite
 
       {/* List */}
       {exercises === undefined ? (
-        <Typography sx={{ mt: 4, textAlign: 'center' }} color="text.secondary">
-          Loading…
-        </Typography>
+        <LoadingRows rows={6} height={64} />
       ) : sections.length === 0 ? (
         <Box sx={{ mt: 4, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, textAlign: 'center' }}>
           {favoritesOnly ? (

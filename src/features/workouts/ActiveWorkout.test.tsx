@@ -240,3 +240,40 @@ describe('ActiveWorkout to-failure sets', () => {
     })
   })
 })
+
+describe('ActiveWorkout steppers', () => {
+  it('belong to the set you are on, and save once you stop tapping', async () => {
+    renderWorkout([
+      { weightKg: 100, reps: 5 },
+      { weightKg: 60, reps: 5, completed: false },
+      { weightKg: 60, reps: 5, completed: false },
+    ])
+    const plus = screen.getAllByRole('button', { name: '+2.5 kg' })
+    expect(plus).toHaveLength(1)
+    await userEvent.click(plus[0]!)
+    await userEvent.click(plus[0]!)
+    expect(screen.getByDisplayValue('65')).toBeInTheDocument()
+    expect(state.mutation).not.toHaveBeenCalled()
+    await vi.waitFor(() =>
+      expect(state.mutation).toHaveBeenCalledWith({ setId: 's1', weightKg: 65, reps: 5 }),
+    )
+    expect(state.mutation).toHaveBeenCalledTimes(1)
+  })
+
+  it('never goes below zero, and is not lost by leaving', async () => {
+    const { unmount } = renderWorkout([{ weightKg: 1, reps: 0, completed: false }])
+    await userEvent.click(screen.getByRole('button', { name: '−2.5 kg' }))
+    await userEvent.click(screen.getByRole('button', { name: '−1 rep' }))
+    unmount()
+    expect(state.mutation).toHaveBeenLastCalledWith({ setId: 's0', weightKg: 0, reps: 0 })
+  })
+
+  it('saves stepped numbers with the tick, once', async () => {
+    renderWorkout([{ weightKg: 60, reps: 5, completed: false }])
+    await userEvent.click(screen.getByRole('button', { name: '+1 rep' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Mark done' }))
+    expect(state.mutation).toHaveBeenCalledWith({ setId: 's0', weightKg: 60, reps: 6, completed: true })
+    await new Promise((r) => setTimeout(r, 700))
+    expect(state.mutation).toHaveBeenCalledTimes(1)
+  })
+})

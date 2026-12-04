@@ -12,6 +12,7 @@ import { ExercisePhotoView } from '../workouts/ExercisePhoto'
 import { setBadge, setBadgeColor } from '../workouts/setDisplay'
 import { SetReps } from '../workouts/SetReps'
 import { BackIcon, TrophyIcon } from '../../components/icons'
+import { LoadingPage } from '../../components/LoadingRows'
 
 // Read-only detail for a friend's (or public opt-in user's) workout — same
 // set-by-set breakdown as your own WorkoutDetailPage, minus anything that
@@ -30,9 +31,7 @@ export function FriendWorkoutDetailPage() {
 
   if (detail === undefined)
     return (
-      <Typography sx={{ mt: 4, textAlign: 'center' }} color="text.secondary">
-        Loading…
-      </Typography>
+      <LoadingPage />
     )
   if (detail === null)
     return (

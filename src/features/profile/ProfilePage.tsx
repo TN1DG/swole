@@ -27,6 +27,7 @@ import { WhatsNewDialog } from '../releases/WhatsNewDialog'
 import { CURRENT_RELEASE } from '../releases/releaseNotes'
 import { TIER_LABELS } from '../../lib/tierLabels'
 import { LIMITS } from '../../../convex/validation'
+import { LoadingPage } from '../../components/LoadingRows'
 
 export function ProfilePage() {
   const profile = useQuery(api.profiles.getMine)
@@ -57,9 +58,7 @@ export function ProfilePage() {
 
   if (profile === undefined) {
     return (
-      <Typography sx={{ mt: 8, textAlign: 'center' }} color="text.secondary">
-        Loading…
-      </Typography>
+      <LoadingPage />
     )
   }
 
