@@ -1,4 +1,4 @@
-import { createTheme } from '@mui/material/styles'
+import { createTheme, type Theme } from '@mui/material/styles'
 import type { ThemePreset } from './presets'
 import { fixedTokens } from './tokens'
 
@@ -14,6 +14,17 @@ declare module '@mui/material/styles' {
     surface2?: PaletteOptions['primary']
     pr?: PaletteOptions['primary']
   }
+}
+
+// "text.secondary" -> theme.palette.text.secondary. Nothing for plain names,
+// which MUI handles itself.
+function pathColor(theme: Theme, color: unknown): string | undefined {
+  if (typeof color !== 'string') return undefined
+  const [group, shade, ...rest] = color.split('.')
+  if (!group || !shade || rest.length > 0) return undefined
+  const palette = theme.palette as unknown as Record<string, Record<string, unknown> | undefined>
+  const value = palette[group]?.[shade]
+  return typeof value === 'string' ? value : undefined
 }
 
 export const buildTheme = (preset: ThemePreset) => createTheme({
@@ -49,6 +60,17 @@ export const buildTheme = (preset: ThemePreset) => createTheme({
         // Prevents iOS Safari from zooming on input focus in the installed
         // PWA — must stay >= 16px regardless of MUI's own field sizing.
         'input, select, textarea, button': { fontSize: '16px' },
+      },
+    },
+    MuiTypography: {
+      styleOverrides: {
+        // MUI 9 no longer understands palette paths as a `color` (only names
+        // like "textSecondary") and silently ignores them, which left muted
+        // text white and links browser-blue across the app.
+        root: ({ ownerState, theme }) => {
+          const color = pathColor(theme, ownerState.color)
+          return color ? { color } : {}
+        },
       },
     },
     MuiPaper: {

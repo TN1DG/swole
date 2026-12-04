@@ -63,6 +63,9 @@ export const buildGlobalStyles = (preset: ThemePreset): CSSObject => ({
     maxHeight: 'calc(100% - 32px)',
   },
   html: {
+    // Inherited, so it covers every scroll area. Not `color-scheme: dark`, which
+    // would also paint an opaque backdrop behind embedded frames (Turnstile).
+    scrollbarColor: 'var(--color-border) transparent',
     // Stops iOS Safari inflating body text when the phone is rotated to
     // landscape, which otherwise reflows every list row mid-workout.
     WebkitTextSizeAdjust: '100%',

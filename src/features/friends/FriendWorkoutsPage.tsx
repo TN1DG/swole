@@ -4,6 +4,7 @@ import { Box, Typography } from '@mui/material'
 import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
 import { WorkoutCard } from '../workouts/WorkoutCard'
+import { TrainingNow } from './TrainingNow'
 import { NowPlayingCard } from '../spotify/NowPlayingCard'
 
 // Read-only: a friend's (or a public opt-in user's) workout history. Same
@@ -32,6 +33,7 @@ export function FriendWorkoutsPage() {
           <Typography noWrap variant="h4" sx={{ mt: 1, fontWeight: 'bold' }}>
             {data.displayName}
           </Typography>
+          {data.trainingSince !== null && <TrainingNow since={data.trainingSince} />}
           <NowPlayingCard userId={userId as Id<'users'>} />
           {data.workouts.length === 0 ? (
             <Typography sx={{ mt: 4, textAlign: 'center' }} color="text.secondary">
