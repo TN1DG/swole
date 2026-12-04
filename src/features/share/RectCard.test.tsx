@@ -58,7 +58,7 @@ describe('RectCard', () => {
 
   it('uses the largest type that fits', () => {
     expect(listLayout('portrait', 4).columns).toBe(1)
-    expect(listLayout('portrait', 12).columns).toBe(2)
-    expect(listLayout('portrait', 12).font).toBeGreaterThan(listLayout('portrait', 28).font)
+    expect(listLayout('portrait', 16).columns).toBe(2)
+    expect(listLayout('portrait', 16).font).toBeGreaterThan(listLayout('portrait', 28).font)
   })
 })

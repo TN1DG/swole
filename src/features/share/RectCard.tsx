@@ -16,7 +16,7 @@ type Line = ReturnType<typeof computeShareStats>['lines'][number]
 // looks the same in a phone preview and in the 1080px export.
 const PHOTO_SIZE: Record<RectFormat, Record<PhotoShape, [width: number, height: number]>> = {
   portrait: { portrait: [27, 36], square: [36, 36], landscape: [44, 33] },
-  landscape: { portrait: [36, 48.25], square: [36, 36], landscape: [38, 28.5] },
+  landscape: { portrait: [36, 48.25], square: [36, 36], landscape: [32, 27] },
 }
 
 /**
@@ -87,7 +87,7 @@ export const RectCard = forwardRef<
       </Typography>
       <Typography sx={{ fontSize: '2.8cqw', lineHeight: 1.4, color: 'rgb(255 255 255 / 0.75)' }}>
         {date} · {formatDuration(durationMs)} · {formatWeightWithUnit(volumeKg)} · {setCount} sets
-        {prCount > 0 && ` · 🏆 ${prCount}`}
+        {prCount > 0 && ` · 🏆 ${prCount}`}
       </Typography>
     </Box>
   )

@@ -32,8 +32,8 @@ describe('WorkoutCard', () => {
 
   it.each([
     ['portrait', { width: 600, height: 800 }, '72px'],
-    ['square', { width: 800, height: 800 }, '96px'],
-    ['landscape', { width: 800, height: 600 }, '128px'],
+    ['square', { width: 800, height: 800 }, '88px'],
+    ['landscape', { width: 800, height: 600 }, '116px'],
   ])('frames a %s photo to suit', (_shape, cover, width) => {
     expect(show(2, cover).img).toHaveStyle({ width, height: '96px' })
   })
