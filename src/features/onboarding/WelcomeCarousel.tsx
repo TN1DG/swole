@@ -186,8 +186,8 @@ function IdentitySlide({ onNext }: { onNext: () => void }) {
             onChange={(e) => setDisplayName(e.target.value)}
             placeholder="Display name"
             required
-            fullWidth
-          />
+            fullWidth slotProps={{ htmlInput: { 'aria-label': 'Display name' } }}
+/>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, px: 0.5 }}>
             Up to 40 characters.
           </Typography>
@@ -198,8 +198,8 @@ function IdentitySlide({ onNext }: { onNext: () => void }) {
             onChange={(e) => setUsername(e.target.value)}
             placeholder="username"
             required
-            fullWidth
-          />
+            fullWidth slotProps={{ htmlInput: { 'aria-label': 'Username' } }}
+/>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, px: 0.5 }}>
             3-20 characters — lowercase letters, numbers, and underscores only. Must be unique.
           </Typography>
@@ -298,14 +298,14 @@ function StatsSlide({
                 required
                 placeholder="Height (ft)"
                 fullWidth
-                slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+                slotProps={{ htmlInput: { 'aria-label': 'Height, feet', inputMode: 'numeric' } }}
               />
               <TextField
                 value={fields.heightIn}
                 onChange={(e) => setField('heightIn', e.target.value)}
                 placeholder="in"
                 fullWidth
-                slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+                slotProps={{ htmlInput: { 'aria-label': 'Height, inches', inputMode: 'numeric' } }}
               />
             </Box>
           ) : (
@@ -315,7 +315,7 @@ function StatsSlide({
               required
               placeholder="Height (cm)"
               fullWidth
-              slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+              slotProps={{ htmlInput: { 'aria-label': 'Height in centimetres', inputMode: 'decimal' } }}
             />
           )}
           <TextField
@@ -324,7 +324,7 @@ function StatsSlide({
             required
             placeholder={units === 'lb' ? 'Weight (lb)' : 'Weight (kg)'}
             fullWidth
-            slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+            slotProps={{ htmlInput: { 'aria-label': 'Weight', inputMode: 'decimal' } }}
           />
         </Box>
         <TextField
@@ -333,7 +333,7 @@ function StatsSlide({
           required
           placeholder="Age"
           fullWidth
-          slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+          slotProps={{ htmlInput: { 'aria-label': 'Age', inputMode: 'numeric' } }}
         />
         <SegmentedControl
           value={sex}

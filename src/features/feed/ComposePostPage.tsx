@@ -183,7 +183,7 @@ export function ComposePostPage() {
         rows={3}
         fullWidth
         sx={{ mt: 2 }}
-        slotProps={{ htmlInput: { maxLength: LIMITS.postCaptionMaxLength } }}
+        slotProps={{ htmlInput: { 'aria-label': 'Caption', maxLength: LIMITS.postCaptionMaxLength } }}
       />
 
       <Box

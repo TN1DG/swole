@@ -36,6 +36,7 @@ export const RELEASES: [Release, ...Release[]] = [
       'Friends are told you are in the gym when you complete your first set, so friend pings are gone. Both directions have a switch under Profile.',
       'The app no longer jumps around when the keyboard opens, and the tab bar gets out of the way while you type.',
       'Plus and minus buttons for weight and reps, a rest timer that stays in view, and new icons throughout.',
+      'Finished workouts are named after what you trained, like Chest & Triceps, unless you named them yourself.',
     ],
   },
   {

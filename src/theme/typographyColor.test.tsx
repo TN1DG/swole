@@ -9,7 +9,8 @@ const theme = buildTheme(Object.values(THEME_PRESETS)[0]!)
 // MUI 9 ignores palette paths, so the theme has to resolve them.
 it.each([
   ['text.secondary', theme.palette.text.secondary],
-  ['primary.main', theme.palette.primary.main],
+  // Accent-coloured words get the readable shade of the accent.
+  ['primary.main', theme.palette.primary.light],
   ['success.main', theme.palette.success.main],
 ])('resolves color="%s"', (color, expected) => {
   render(

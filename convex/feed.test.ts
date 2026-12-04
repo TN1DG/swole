@@ -53,7 +53,7 @@ describe('createPost', () => {
     })
     expect(posts[0].volumeKg).toBe(500)
     // workouts.start names by time of day, so pin the shape not the word.
-    expect(posts[0].workoutName).toMatch(/Workout$/)
+    expect(posts[0].workoutName).toMatch('Chest')
   })
 
   it('refuses to share the same workout twice', async () => {
@@ -380,7 +380,7 @@ describe('workout deletion', () => {
     expect(posts).toHaveLength(1)
     expect(posts[0].workoutId).toBeNull()
     // The snapshot still stands on its own.
-    expect(posts[0].workoutName).toMatch(/Workout$/)
+    expect(posts[0].workoutName).toMatch('Chest')
     expect(posts[0].volumeKg).toBe(500)
   })
 })

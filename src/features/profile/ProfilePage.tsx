@@ -209,10 +209,6 @@ export function ProfilePage() {
         )}
       </GlassCard>
 
-      <ThemePicker />
-      <PushSettingsCard />
-      <TrainingAlertsCard />
-
       <GlassCard sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 2 }}>
         <ConsistencyRing streakWeeks={profile!.streakWeeks} size={52} />
         <Box>
@@ -247,62 +243,7 @@ export function ProfilePage() {
         <StatTile centered icon={<HeartOutlineIcon />} label="Favorites" value={String(profile!.favoriteCount)} />
       </Box>
 
-      <GlassCard
-        component="label"
-        sx={{
-          mt: 2,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 1,
-          borderRadius: '12px',
-          cursor: 'pointer',
-        }}
-      >
-        <Box>
-          <Typography sx={{ fontWeight: 600 }}>Public workouts</Typography>
-          <Typography variant="body2" color="text.secondary">
-            Anyone can view your workout history, not just accepted friends.
-          </Typography>
-        </Box>
-        <Checkbox
-          checked={profile!.workoutsPublic}
-          onChange={(e) => void setWorkoutsPublic({ workoutsPublic: e.target.checked })}
-          sx={{ flexShrink: 0 }}
-        />
-      </GlassCard>
 
-      <GlassCard sx={{ mt: 2 }}>
-        <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1, fontWeight: 600 }}>
-          <ClipboardIcon /> Suggest a feature
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          Got an idea? It goes straight to the developer.
-        </Typography>
-        <Box component="form" onSubmit={handleSubmitFeatureRequest} sx={{ mt: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <TextField
-            value={featureText}
-            onChange={(e) => setFeatureText(e.target.value)}
-            placeholder="I'd love to see…"
-            multiline
-            rows={3}
-            fullWidth
-          />
-          {featureError && (
-            <Typography variant="body2" color="error">
-              {featureError}
-            </Typography>
-          )}
-          {featureSent && (
-            <Typography variant="body2" color="success.main">
-              Sent — thanks!
-            </Typography>
-          )}
-          <Button type="submit" variant="contained" disabled={!featureText.trim()}>
-            Submit
-          </Button>
-        </Box>
-      </GlassCard>
 
       <Link to="/friends" style={{ textDecoration: 'none', display: 'block' }}>
         <GlassTile
@@ -338,6 +279,71 @@ export function ProfilePage() {
         </GlassTile>
       </Link>
 
+      <Typography variant="overline" color="text.secondary" component="h2" sx={{ display: 'block', mt: 4, mb: -1 }}>
+        Settings
+      </Typography>
+      <GlassCard
+        component="label"
+        sx={{
+          mt: 2,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 1,
+          borderRadius: '12px',
+          cursor: 'pointer',
+        }}
+      >
+        <Box>
+          <Typography sx={{ fontWeight: 600 }}>Public workouts</Typography>
+          <Typography variant="body2" color="text.secondary">
+            Anyone can view your workout history, not just accepted friends.
+          </Typography>
+        </Box>
+        <Checkbox
+          checked={profile!.workoutsPublic}
+          onChange={(e) => void setWorkoutsPublic({ workoutsPublic: e.target.checked })}
+          sx={{ flexShrink: 0 }}
+        />
+      </GlassCard>
+      <ThemePicker />
+      <PushSettingsCard />
+      <TrainingAlertsCard />
+
+      <Typography variant="overline" color="text.secondary" component="h2" sx={{ display: 'block', mt: 4, mb: -1 }}>
+        Help
+      </Typography>
+      <GlassCard sx={{ mt: 2 }}>
+        <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1, fontWeight: 600 }}>
+          <ClipboardIcon /> Suggest a feature
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          Got an idea? It goes straight to the developer.
+        </Typography>
+        <Box component="form" onSubmit={handleSubmitFeatureRequest} sx={{ mt: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <TextField
+            value={featureText}
+            onChange={(e) => setFeatureText(e.target.value)}
+            placeholder="I'd love to see…"
+            multiline
+            rows={3}
+            fullWidth slotProps={{ htmlInput: { 'aria-label': 'Feature suggestion' } }}
+/>
+          {featureError && (
+            <Typography variant="body2" color="error">
+              {featureError}
+            </Typography>
+          )}
+          {featureSent && (
+            <Typography variant="body2" color="success.main">
+              Sent — thanks!
+            </Typography>
+          )}
+          <Button type="submit" variant="contained" disabled={!featureText.trim()}>
+            Submit
+          </Button>
+        </Box>
+      </GlassCard>
       {/* The post-update popup shows once and is then gone for good, so give
           it somewhere to live afterwards. */}
       <ButtonBase onClick={() => setWhatsNewOpen(true)} sx={{ mt: 1.5, width: '100%', display: 'block' }}>

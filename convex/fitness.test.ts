@@ -32,8 +32,7 @@ import {
   volumeBonus,
   weeklyPoints,
   weeklyPointsIncrements,
-  WEEKLY_DAY_POINTS,
-} from './fitness'
+  WEEKLY_DAY_POINTS, nameFromMuscles } from './fitness'
 
 describe('epley1rm', () => {
   it('a single rep IS the max', () => {
@@ -598,5 +597,19 @@ describe('streakMultiplier', () => {
     expect(streakMultiplier(1)).toBeCloseTo(1.05)
     expect(streakMultiplier(10)).toBeCloseTo(1.5)
     expect(streakMultiplier(40)).toBeCloseTo(1.5)
+  })
+})
+
+describe('nameFromMuscles', () => {
+  it.each([
+    [{ Chest: 9, Triceps: 6 }, 'Chest & Triceps'],
+    [{ Legs: 12 }, 'Legs'],
+    [{ Back: 8, Biceps: 4, Core: 1 }, 'Back & Biceps'],
+    [{ Chest: 3, Back: 3, Legs: 3, Shoulders: 3, Core: 3 }, 'Full Body'],
+    [{ Legs: 10, Chest: 2, Back: 2, Core: 2 }, 'Legs'],
+    [{ Other: 5 }, null],
+    [{}, null],
+  ])('%j is %s', (sets, name) => {
+    expect(nameFromMuscles(sets)).toBe(name)
   })
 })
