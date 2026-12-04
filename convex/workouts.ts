@@ -5,11 +5,11 @@ import type { Doc, Id } from './_generated/dataModel'
 import { beatsRecord, epley1rm, utcWeekIndex } from './fitness'
 import { assertRange, cleanName, LIMITS } from './validation'
 import { reconcileWeek } from './points'
-import { notify } from './notifications'
 import { requireWriter } from './rateLimiter'
 import { getOrCreateProfile } from './profiles'
 import { lastPerformance } from './routines'
 import { clearNowPlaying, kickSpotifyPoller } from './spotify'
+import { alertFriendsOnFirstSet, retireAlerts } from './trainingAlerts'
 
 // ---------- shared ownership helpers ----------
 // Every mutation walks up to the workout and checks it belongs to the caller.
@@ -221,7 +221,7 @@ export const updateSet = mutation({
     toFailure: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    await getOwnedSet(ctx, args.setId)
+    const { set, workout } = await getOwnedSet(ctx, args.setId)
     if (args.isWarmup === true && args.toFailure === true) {
       throw new Error('A set cannot be both a warm-up and to failure')
     }
@@ -246,6 +246,7 @@ export const updateSet = mutation({
       if (args.toFailure) patch.isWarmup = false
     }
     await ctx.db.patch(args.setId, patch)
+    if (args.completed === true && !set.completed) await alertFriendsOnFirstSet(ctx, workout)
   },
 })
 
@@ -320,6 +321,7 @@ export const cancel = mutation({
     }
     await ctx.db.delete(args.workoutId)
     await clearNowPlaying(ctx, workout.ownerId)
+    await retireAlerts(ctx, workout)
   },
 })
 
@@ -355,6 +357,7 @@ export const finish = mutation({
     // The session is over either way (finished or discarded), so friends
     // stop seeing what was playing.
     await clearNowPlaying(ctx, userId)
+    await retireAlerts(ctx, workout)
     let totalVolumeKg = 0
     let completedSetCount = 0
     let prCount = 0
@@ -477,36 +480,6 @@ export const finish = mutation({
     // retroactivity hole in the model.
     if (utcWeekIndex(workout.startedAt) !== utcWeekIndex(now)) {
       await reconcileWeek(ctx, userId, now)
-    }
-
-    try {
-      const SIX_HOURS = 6 * 60 * 60 * 1000
-      const recentPings = await ctx.db
-        .query('gymPings')
-        .withIndex('by_from', (q) => q.eq('fromUserId', userId))
-        .order('desc')
-        .collect()
-      const target = recentPings.find(
-        (p) => p.linkedWorkoutId === undefined && now - p.sentAt <= SIX_HOURS,
-      )
-      if (target) {
-        await ctx.db.patch(target._id, { linkedWorkoutId: args.workoutId })
-        // "X won the battle" goes to the friend who held me accountable —
-        // only if they actually acknowledged the ping, since the whole point
-        // is that they took up the challenge. (The linking above doesn't care
-        // about ack state, so this is a deliberately narrower condition.)
-        if (target.acknowledgedAt !== undefined) {
-          await notify(ctx, {
-            userId: target.toUserId,
-            kind: 'workout_finished_after_ping',
-            fromUserId: userId,
-            pingId: target._id,
-            workoutId: args.workoutId,
-          })
-        }
-      }
-    } catch {
-      // best-effort — never block workout completion
     }
 
     return {

@@ -24,6 +24,7 @@ import { SwoleCoin } from '../../components/SwoleCoin'
 import { AvatarUploadDialog } from './AvatarUploadDialog'
 import { ThemePicker } from './ThemePicker'
 import { PushSettingsCard } from '../notifications/PushSettingsCard'
+import { TrainingAlertsCard } from '../notifications/TrainingAlertsCard'
 import { SpotifyCard } from '../spotify/SpotifyCard'
 import { NowPlayingCard } from '../spotify/NowPlayingCard'
 import { useSignOutCleanup } from '../notifications/usePushNotifications'
@@ -219,6 +220,7 @@ export function ProfilePage() {
 
       <ThemePicker />
       <PushSettingsCard />
+      <TrainingAlertsCard />
       <SpotifyCard />
       <NowPlayingCard userId={profile!.userId} isSelf />
 

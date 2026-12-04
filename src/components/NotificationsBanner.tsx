@@ -4,7 +4,6 @@ import { useMutation, useQuery } from 'convex/react'
 import { Button, Typography } from '@mui/material'
 import type { FunctionReturnType } from 'convex/server'
 import { api } from '../../convex/_generated/api'
-import type { Id } from '../../convex/_generated/dataModel'
 import { InlineNotice } from './InlineNotice'
 
 type Notification = FunctionReturnType<typeof api.notifications.listUnread>[number]
@@ -16,19 +15,21 @@ const MAX_VISIBLE = 3
 
 // What each kind says and where tapping it goes. Kept as one lookup rather
 // than a switch inside the render so adding a kind is a single edit.
-function describe(notification: Notification): { text: string; actionLabel: string; to: string } {
+function describe(notification: Notification, trainingOthers = 0): { text: string; actionLabel: string; to: string } {
   const who = notification.fromName
   switch (notification.kind) {
     case 'friend_request_received':
       return { text: `${who} sent you a friend request`, actionLabel: 'View', to: '/friends' }
     case 'friend_request_accepted':
       return { text: `${who} accepted your friend request`, actionLabel: 'View', to: '/friends' }
-    case 'ping_received':
+    case 'friend_training': {
+      const others = trainingOthers > 0 ? ` and ${trainingOthers} other${trainingOthers > 1 ? 's' : ''}` : ''
       return {
-        text: `${who} is going to the gym — keep them accountable`,
-        actionLabel: "I'm in",
-        to: `/friends/${notification.fromUserId}/chat`,
+        text: `${who}${others} ${trainingOthers > 0 ? 'are' : 'is'} in the gym 💪`,
+        actionLabel: 'View',
+        to: trainingOthers > 0 ? '/notifications' : `/friends/${notification.fromUserId}`,
       }
+    }
     case 'post_liked':
     case 'post_commented':
     case 'post_reposted': {
@@ -48,25 +49,17 @@ function describe(notification: Notification): { text: string; actionLabel: stri
         to: notification.postId ? `/feed/${notification.postId}` : '/notifications',
       }
     }
-    case 'workout_finished_after_ping':
-      return {
-        text: `${who} won the battle 🏆`,
-        actionLabel: 'See workout',
-        to: notification.workoutId
-          ? `/friends/${notification.fromUserId}/${notification.workoutId}`
-          : `/friends/${notification.fromUserId}/chat`,
-      }
+    // A kind from a newer server than this bundle must not crash the app.
+    default:
+      return { text: `New activity from ${who}`, actionLabel: 'View', to: '/notifications' }
   }
 }
 
 // App-wide (mounted once in AppLayout, not per-route) so a notice raised
-// while you're deep in a workout still reaches you. Sits alongside
-// PingAckBanner, which covers the opposite direction of the ping flow (your
-// friend acked the ping YOU sent).
+// while you're deep in a workout still reaches you.
 export function NotificationsBanner() {
-  const notifications = useQuery(api.notifications.listUnread)
+  const notifications = useQuery(api.notifications.listUnread, { includeTraining: true })
   const markRead = useMutation(api.notifications.markRead)
-  const acknowledge = useMutation(api.pings.acknowledge)
   const navigate = useNavigate()
 
   // Hide instantly on tap; the server round-trip that actually marks it read
@@ -75,38 +68,42 @@ export function NotificationsBanner() {
 
   if (!notifications) return null
   const undismissed = notifications.filter((n) => !dismissed.has(n._id))
-  const visible = undismissed.slice(0, MAX_VISIBLE)
+  // However many friends are training, they take one line between them, so they
+  // never crowd a friend request out of the stack.
+  const training = undismissed.filter((n) => n.kind === 'friend_training')
+  const trainingPeople = new Set(training.map((n) => n.fromUserId)).size
+  const lines = undismissed.filter((n) => n.kind !== 'friend_training' || n === training[0])
+  const visible = lines.slice(0, MAX_VISIBLE)
   if (visible.length === 0) return null
   // Anything past the third has nowhere to go in this stack, so point at the
   // inbox rather than silently queueing it behind the others.
-  const overflow = undismissed.length - visible.length
+  const overflow = lines.length - visible.length
 
-  function hide(id: Id<'notifications'>) {
-    setDismissed((prev) => new Set(prev).add(id))
+  function hide(notices: Notification[]) {
+    setDismissed((prev) => new Set([...prev, ...notices.map((n) => n._id)]))
   }
 
+  const markOne = (n: Notification) => markRead({ notificationId: n._id }).catch(() => {})
+  // Everything one line of the stack stands for.
+  const group = (n: Notification) => (n.kind === 'friend_training' ? training : [n])
+  const othersFor = (n: Notification) => (n.kind === 'friend_training' ? trainingPeople - 1 : 0)
+
   async function handleAction(notification: Notification) {
-    hide(notification._id)
-    // Tapping "I'm in" on a ping should hold them accountable outright —
-    // that's the whole call to action, and making the user tap it again in
-    // the thread would be a pointless second step.
-    if (notification.kind === 'ping_received' && notification.pingId) {
-      await acknowledge({ pingId: notification.pingId }).catch(() => {})
-    }
-    await markRead({ notificationId: notification._id }).catch(() => {})
-    navigate(describe(notification).to)
+    hide(group(notification))
+    await Promise.all(group(notification).map(markOne))
+    navigate(describe(notification, othersFor(notification)).to)
   }
 
   return (
     <>
       {visible.map((notification) => {
-        const { text, actionLabel } = describe(notification)
+        const { text, actionLabel } = describe(notification, othersFor(notification))
         return (
           <InlineNotice
             key={notification._id}
             onDismiss={() => {
-              hide(notification._id)
-              void markRead({ notificationId: notification._id }).catch(() => {})
+              hide(group(notification))
+              for (const n of group(notification)) void markOne(n)
             }}
             action={
               <Button
