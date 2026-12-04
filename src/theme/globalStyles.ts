@@ -43,18 +43,29 @@ export const buildGlobalStyles = (preset: ThemePreset): CSSObject => ({
     // WelcomeCarousel) render outside AppLayout as plain document-flow pages
     // with just a `minHeight`, and rely on the document itself being
     // scrollable when their content (e.g. the stats form with the keyboard
-    // open) is taller than one viewport. The app shell (see AppLayout) is
-    // `position: fixed; inset: 0` instead — out of document flow entirely,
-    // so it never contributes to body's scrollable height, meaning there's
-    // nothing for the document to scroll *while the shell is mounted*
-    // without needing to ban document scrolling globally.
+    // open) is taller than one viewport. AppShell locks the document itself,
+    // through the `app-shell` class below, only while it's mounted.
     // `overscroll-behavior: none` kills rubber-band bounce past a scroll
     // boundary; the matching bg color is a last-resort fallback for any
     // sliver still visible through Safari's own chrome during that bounce.
     overscrollBehavior: 'none',
     backgroundColor: preset.bg,
   },
+  'html.app-shell, html.app-shell body': {
+    overflow: 'hidden',
+  },
+  // Dialogs centre themselves in, and stay within, what the keyboard leaves.
+  '.MuiDialog-container': {
+    height: 'var(--app-height, 100%)',
+    marginTop: 'var(--app-offset-top, 0px)',
+  },
+  '.MuiDialog-container .MuiDialog-paper': {
+    maxHeight: 'calc(100% - 32px)',
+  },
   html: {
+    // Inherited, so it covers every scroll area. Not `color-scheme: dark`, which
+    // would also paint an opaque backdrop behind embedded frames (Turnstile).
+    scrollbarColor: 'var(--color-border) transparent',
     // Stops iOS Safari inflating body text when the phone is rotated to
     // landscape, which otherwise reflows every list row mid-workout.
     WebkitTextSizeAdjust: '100%',

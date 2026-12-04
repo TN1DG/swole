@@ -49,9 +49,11 @@ import type * as routines from "../routines.js";
 import type * as seed from "../seed.js";
 import type * as seedData from "../seedData.js";
 import type * as themePresets from "../themePresets.js";
+import type * as trainingAlerts from "../trainingAlerts.js";
 import type * as turnstile from "../turnstile.js";
 import type * as validation from "../validation.js";
 import type * as workoutFeedback from "../workoutFeedback.js";
+import type * as workoutPhotos from "../workoutPhotos.js";
 import type * as workouts from "../workouts.js";
 
 import type {
@@ -102,9 +104,11 @@ declare const fullApi: ApiFromModules<{
   seed: typeof seed;
   seedData: typeof seedData;
   themePresets: typeof themePresets;
+  trainingAlerts: typeof trainingAlerts;
   turnstile: typeof turnstile;
   validation: typeof validation;
   workoutFeedback: typeof workoutFeedback;
+  workoutPhotos: typeof workoutPhotos;
   workouts: typeof workouts;
 }>;
 

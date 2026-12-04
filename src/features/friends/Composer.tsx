@@ -17,20 +17,19 @@ function enterSends(): boolean {
 
 export function Composer({
   disabled,
-  canPing,
   canChallenge,
-  pingFlareKey,
+  pingFlareKey = 0,
   onSend,
   onPing,
   onChallenge,
   onTypingChange,
 }: {
   disabled: boolean
-  canPing: boolean
   canChallenge?: boolean
-  pingFlareKey: number
+  pingFlareKey?: number
   onSend: (text: string, attachment: Attachment | null) => void
-  onPing: () => void
+  // Clan chat only; friends are told automatically (convex/trainingAlerts.ts).
+  onPing?: () => void
   // Absent (e.g. in clan chat) hides the Challenge action entirely.
   onChallenge?: () => void
   onTypingChange: (typing: boolean) => void
@@ -261,15 +260,16 @@ export function Composer({
         >
           📷 Photo
         </MenuItem>
-        <MenuItem
-          disabled={!canPing}
-          onClick={() => {
-            setMenuAnchor(null)
-            onPing()
-          }}
-        >
-          🏋️ Gym ping
-        </MenuItem>
+        {onPing && (
+          <MenuItem
+            onClick={() => {
+              setMenuAnchor(null)
+              onPing()
+            }}
+          >
+            🏋️ Gym ping
+          </MenuItem>
+        )}
         {onChallenge && (
           <MenuItem
             disabled={!canChallenge}

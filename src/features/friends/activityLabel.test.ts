@@ -17,21 +17,6 @@ describe('formatLastActivity', () => {
     })
   })
 
-  it('formats every ping direction/ack combination', () => {
-    expect(
-      formatLastActivity({ friendId, ts, kind: 'ping', isMine: true, acknowledged: false }),
-    ).toEqual({ icon: '🏋️', text: 'You pinged them' })
-    expect(
-      formatLastActivity({ friendId, ts, kind: 'ping', isMine: true, acknowledged: true }),
-    ).toEqual({ icon: '🏋️', text: 'Held accountable' })
-    expect(
-      formatLastActivity({ friendId, ts, kind: 'ping', isMine: false, acknowledged: false }),
-    ).toEqual({ icon: '🏋️', text: 'Pinged you' })
-    expect(
-      formatLastActivity({ friendId, ts, kind: 'ping', isMine: false, acknowledged: true }),
-    ).toEqual({ icon: '🏋️', text: 'You held them accountable' })
-  })
-
   it('formats every challenge status/outcome combination', () => {
     expect(
       formatLastActivity({ friendId, ts, kind: 'challenge', isMine: true, status: 'pending', outcome: null }),

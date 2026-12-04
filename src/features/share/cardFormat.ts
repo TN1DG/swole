@@ -11,7 +11,14 @@
  */
 export type CardFormat = 'story' | 'square' | 'link'
 
-export const FORMAT_ASPECT: Record<CardFormat, string> = {
+/** 4:5 and 16:9, laid out by RectCard: a small photo beside the exercises. */
+export type RectFormat = 'portrait' | 'landscape'
+
+export type ShareFormat = PickableFormat | RectFormat
+
+export const FORMAT_ASPECT: Record<CardFormat | RectFormat, string> = {
+  portrait: '4 / 5',
+  landscape: '16 / 9',
   story: '9 / 16',
   square: '1 / 1',
   link: '1200 / 630',
@@ -25,7 +32,19 @@ export const FORMAT_OPTIONS: { value: PickableFormat; label: string }[] = [
   { value: 'square', label: 'Square' },
 ]
 
-export const FORMAT_HINTS: Record<CardFormat, string> = {
+/** What you can make of your own workout. */
+export const SHARE_FORMAT_OPTIONS: { value: ShareFormat; label: string }[] = [
+  { value: 'portrait', label: 'Portrait' },
+  { value: 'landscape', label: 'Landscape' },
+  ...FORMAT_OPTIONS,
+]
+
+export const isRectFormat = (format: ShareFormat): format is RectFormat =>
+  format === 'portrait' || format === 'landscape'
+
+export const FORMAT_HINTS: Record<CardFormat | RectFormat, string> = {
+  portrait: 'A 4:5 card.',
+  landscape: 'A 16:9 card.',
   story: 'Instagram & Snapchat Stories.',
   square: 'Feed posts and chats.',
   link: 'Link previews.',
@@ -54,7 +73,7 @@ export const FORMAT_MAX_LINES: Record<CardFormat, number> = {
 }
 
 /** e.g. "swole-push-day-story.png". */
-export function cardFileName(name: string, format: CardFormat): string {
+export function cardFileName(name: string, format: CardFormat | RectFormat): string {
   const slug = name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')

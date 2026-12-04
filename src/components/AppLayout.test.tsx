@@ -7,7 +7,10 @@ import { api } from '../../convex/_generated/api'
 // Same "answer useQuery by function name" shape as ActiveWorkout.test.tsx.
 const state = vi.hoisted(() => ({
   queries: new Map<string, unknown>(),
+  keyboardOpen: false,
 }))
+
+vi.mock('../lib/appViewport', () => ({ useKeyboardOpen: () => state.keyboardOpen }))
 
 vi.mock('convex/react', async () => {
   const { getFunctionName: name } = await import('convex/server')
@@ -20,7 +23,6 @@ vi.mock('convex/react', async () => {
 // Each carries its own Convex subscriptions and business logic that's out of
 // scope here — stubbed out so this file only exercises AppLayout's own
 // header/nav, in particular the new notification-bell badge.
-vi.mock('./PingAckBanner', () => ({ PingAckBanner: () => null }))
 vi.mock('./NotificationsBanner', () => ({ NotificationsBanner: () => null }))
 vi.mock('../features/releases/WhatsNewDialog', () => ({ WhatsNewGate: () => null }))
 
@@ -40,6 +42,7 @@ function renderLayout() {
 
 beforeEach(() => {
   state.queries.clear()
+  state.keyboardOpen = false
   vi.clearAllMocks()
   state.queries.set(getFunctionName(api.profiles.getMine), null)
 })
@@ -72,5 +75,27 @@ describe('AppLayout notification bell', () => {
     const badge = container.querySelector('.MuiBadge-badge')
     expect(badge).not.toBeNull()
     expect(badge!.className).toMatch(/invisible/i)
+  })
+})
+
+describe('AppLayout shell', () => {
+  it('hides the tab bar while the keyboard is up, and keeps the page', () => {
+    state.keyboardOpen = true
+    const { container, getByText } = renderLayout()
+    expect(container.querySelector('nav')).not.toBeVisible()
+    expect(getByText('Page content')).toBeVisible()
+  })
+
+  it('shows the tab bar otherwise', () => {
+    const { container } = renderLayout()
+    expect(container.querySelector('nav')).toBeVisible()
+  })
+
+  // Sign-in and onboarding are ordinary scrolling pages.
+  it('locks the document only while mounted', () => {
+    const { unmount } = renderLayout()
+    expect(document.documentElement).toHaveClass('app-shell')
+    unmount()
+    expect(document.documentElement).not.toHaveClass('app-shell')
   })
 })

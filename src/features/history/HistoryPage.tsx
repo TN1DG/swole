@@ -1,15 +1,14 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { usePaginatedQuery, useQuery } from 'convex/react'
 import { Box, Button, Typography } from '@mui/material'
 import { api } from '../../../convex/_generated/api'
-import { formatDuration } from '../../../convex/fitness'
-import { formatShortDate, formatWorkoutDate } from '../../lib/dates'
+import { formatShortDate } from '../../lib/dates'
 import { useWeightUnit } from '../../lib/useWeightUnit'
 import { BarbellIcon } from '../../components/icons'
 import { FirstVisitTip } from '../../components/FirstVisitTip'
 import { GlassTile } from '../../components/GlassTile'
 import { SegmentedControl } from '../../components/SegmentedControl'
+import { WorkoutCard } from '../workouts/WorkoutCard'
 import { CalendarView } from './CalendarView'
 
 export function HistoryPage() {
@@ -46,7 +45,6 @@ function WorkoutList() {
     {},
     { initialNumItems: 20 },
   )
-  const { formatWeightWithUnit } = useWeightUnit()
 
   if (status === 'LoadingFirstPage')
     return (
@@ -65,33 +63,7 @@ function WorkoutList() {
   return (
     <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
       {workouts.map((w) => (
-        <Link key={w._id} to={`/history/${w._id}`} style={{ textDecoration: 'none', display: 'block' }}>
-          <GlassTile sx={{ p: 2, color: 'text.primary' }}>
-            <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 1 }}>
-              <Typography noWrap sx={{ minWidth: 0, fontWeight: 600 }}>
-                {w.name}
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
-                {formatWorkoutDate(w.startedAt)}
-              </Typography>
-            </Box>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontVariantNumeric: 'tabular-nums' }}>
-              {formatDuration(w.durationMs)} · {formatWeightWithUnit(w.totalVolumeKg)} · {w.setCount} sets
-            </Typography>
-            <Box component="ul" sx={{ mt: 1, m: 0, pl: 0, listStyle: 'none' }}>
-              {w.exercises.slice(0, 4).map((ex, i) => (
-                <Typography key={i} component="li" variant="body2" color="text.secondary">
-                  {ex.setCount} × {ex.name}
-                </Typography>
-              ))}
-              {w.exercises.length > 4 && (
-                <Typography component="li" variant="caption" color="text.secondary">
-                  + {w.exercises.length - 4} more
-                </Typography>
-              )}
-            </Box>
-          </GlassTile>
-        </Link>
+        <WorkoutCard key={w._id} workout={w} to={`/history/${w._id}`} />
       ))}
 
       {status !== 'Exhausted' && (

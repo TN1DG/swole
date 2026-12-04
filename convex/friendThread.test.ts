@@ -78,13 +78,12 @@ describe('messages.send', () => {
 })
 
 describe('unified thread ordering', () => {
-  it('interleaves messages, pings and challenges chronologically', async () => {
+  it('interleaves messages and challenges chronologically', async () => {
     const t = createBackend()
     const { alice, bob } = await twoFriends(t)
     await givePoints(t, alice.userId, 500)
 
     await alice.user.mutation(api.messages.send, { toUserId: bob.userId, text: 'first' })
-    await alice.user.mutation(api.pings.send, { toUserId: bob.userId })
     await alice.user.mutation(api.challenges.propose, {
       opponentId: bob.userId,
       weeks: 2,
@@ -94,24 +93,22 @@ describe('unified thread ordering', () => {
 
     // Every one of those writes is stamped with `Date.now()`, and getThread's
     // sort has no tiebreak for equal timestamps — a stable sort then falls
-    // back to insertion order (messages, pings, challenges), which puts the
+    // back to insertion order (messages, challenges), which puts the
     // challenge AFTER 'last'. On a fast runner all four land in the same
     // millisecond and this failed in CI on 2026-08-13. Space them out so the
     // assertion tests the chronological merge, not the clock's resolution.
     await t.run(async (ctx) => {
       const base = Date.now() - 60_000
       const messages = await ctx.db.query('messages').collect()
-      const [ping] = await ctx.db.query('gymPings').collect()
       const [challenge] = await ctx.db.query('challenges').collect()
 
       await ctx.db.patch(messages.find((m) => m.text === 'first')!._id, { sentAt: base })
-      await ctx.db.patch(ping._id, { sentAt: base + 1000 })
       await ctx.db.patch(challenge._id, { createdAt: base + 2000 })
       await ctx.db.patch(messages.find((m) => m.text === 'last')!._id, { sentAt: base + 3000 })
     })
 
     const thread = await alice.user.query(api.friendThread.getThread, { friendUserId: bob.userId })
-    expect(thread.map((e) => e.type)).toEqual(['message', 'ping', 'challenge', 'message'])
+    expect(thread.map((e) => e.type)).toEqual(['message', 'challenge', 'message'])
 
     // Strictly non-decreasing timestamps, whatever the entry kind.
     const timestamps = thread.map((e) => e.ts)
@@ -213,14 +210,6 @@ describe('unread tracking', () => {
     expect(await alice.user.query(api.friendThread.unreadFriendIds, {})).toEqual([bob.userId])
   })
 
-  it('counts an incoming ping as unread too', async () => {
-    const t = createBackend()
-    const { alice, bob } = await twoFriends(t)
-
-    await bob.user.mutation(api.pings.send, { toUserId: alice.userId })
-    expect(await alice.user.query(api.friendThread.unreadFriendIds, {})).toEqual([bob.userId])
-  })
-
   it('requires sign-in', async () => {
     const t: T = createBackend()
     expect(await t.query(api.friendThread.unreadFriendIds, {})).toEqual([])
@@ -234,54 +223,6 @@ describe('lastActivity', () => {
 
     expect(await alice.user.query(api.friendThread.lastActivity, {})).toEqual([])
     expect(await t.query(api.friendThread.lastActivity, {})).toEqual([])
-  })
-
-  it('picks a message over an older ping', async () => {
-    const t = createBackend()
-    const { alice, bob } = await twoFriends(t)
-
-    await bob.user.mutation(api.pings.send, { toUserId: alice.userId })
-    await alice.user.mutation(api.messages.send, { toUserId: bob.userId, text: 'hey' })
-
-    // Same clock hazard the thread-ordering tests above call out: pin the
-    // ping firmly in the past so the message is unambiguously newer.
-    await t.run(async (ctx) => {
-      const [ping] = await ctx.db.query('gymPings').collect()
-      await ctx.db.patch(ping._id, { sentAt: Date.now() - 60_000 })
-    })
-
-    const activity = await alice.user.query(api.friendThread.lastActivity, {})
-    expect(activity).toMatchObject([
-      { friendId: bob.userId, kind: 'message', isMine: true, text: 'hey' },
-    ])
-  })
-
-  it('picks a ping over an older message, reflecting direction and ack state', async () => {
-    const t = createBackend()
-    const { alice, bob } = await twoFriends(t)
-
-    await alice.user.mutation(api.messages.send, { toUserId: bob.userId, text: 'hey' })
-    await bob.user.mutation(api.pings.send, { toUserId: alice.userId })
-
-    await t.run(async (ctx) => {
-      const [message] = await ctx.db.query('messages').collect()
-      await ctx.db.patch(message._id, { sentAt: Date.now() - 60_000 })
-    })
-
-    let activity = await alice.user.query(api.friendThread.lastActivity, {})
-    expect(activity).toMatchObject([
-      { friendId: bob.userId, kind: 'ping', isMine: false, acknowledged: false },
-    ])
-
-    const [ping] = await alice.user.query(api.pings.getThread, { friendUserId: bob.userId })
-    await alice.user.mutation(api.pings.acknowledge, { pingId: ping._id })
-
-    activity = await alice.user.query(api.friendThread.lastActivity, {})
-    expect(activity).toMatchObject([{ kind: 'ping', isMine: false, acknowledged: true }])
-
-    // Same ping, seen from the sender's side.
-    const bobActivity = await bob.user.query(api.friendThread.lastActivity, {})
-    expect(bobActivity).toMatchObject([{ kind: 'ping', isMine: true, acknowledged: true }])
   })
 
   it('reflects a challenge through pending -> active -> resolved, ranked over older activity', async () => {
@@ -613,7 +554,7 @@ describe('blocking closes the channel', () => {
   it.each([
     ['the blocker', true],
     ['the blocked friend', false],
-  ])('stops %s messaging, pinging and challenging', async (_label, senderIsBlocker) => {
+  ])('stops %s messaging and challenging', async (_label, senderIsBlocker) => {
     const t = createBackend()
     const { alice, bob } = await twoFriends(t)
     await bob.user.mutation(api.feed.blockUser, { userId: alice.userId })
@@ -623,9 +564,6 @@ describe('blocking closes the channel', () => {
     await expect(
       from.user.mutation(api.messages.send, { toUserId: to.userId, text: 'hi' }),
     ).rejects.toThrow(/couldn't be delivered/i)
-    await expect(from.user.mutation(api.pings.send, { toUserId: to.userId })).rejects.toThrow(
-      /couldn't be delivered/i,
-    )
     await expect(
       from.user.mutation(api.challenges.propose, { opponentId: to.userId, weeks: 1, wagerPoints: 10 }),
     ).rejects.toThrow(/couldn't be delivered/i)

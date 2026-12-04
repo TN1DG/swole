@@ -2,9 +2,10 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { useQuery } from 'convex/react'
 import { Badge, Box, useTheme } from '@mui/material'
 import { api } from '../../convex/_generated/api'
-import { PingAckBanner } from './PingAckBanner'
 import { NotificationsBanner } from './NotificationsBanner'
+import { AppShell } from './AppShell'
 import { Avatar } from './Avatar'
+import { useKeyboardOpen } from '../lib/appViewport'
 import { WhatsNewGate } from '../features/releases/WhatsNewDialog'
 import { FlameIcon, PeopleIcon } from './icons'
 import { tokens } from '../theme/tokens'
@@ -28,41 +29,13 @@ export function AppLayout() {
   const profile = useQuery(api.profiles.getMine)
   // Drives the header bell's unread dot — same query the in-page banner
   // already subscribes to, so this doesn't add a new round trip either.
-  const unreadNotifications = useQuery(api.notifications.listUnread)
+  const unreadNotifications = useQuery(api.notifications.listUnread, { includeTraining: true })
   // So a new message is noticed from anywhere in the app, not only on Friends.
   const unreadChats = useQuery(api.friendThread.unreadFriendIds)
+  const keyboardOpen = useKeyboardOpen()
 
   return (
-    // App shell pinned directly to the viewport via `position: fixed; inset:
-    // 0` — taken out of document flow entirely, rather than a flow block
-    // sized to some viewport-unit height. A flow block can still end up
-    // marginally taller than what's actually visible (dvh/svh don't perfectly
-    // track the live viewport through every scroll/momentum frame), and any
-    // such mismatch gives the document genuine scrollable overflow — which is
-    // what was dragging the whole shell (header+content+nav together) up
-    // with it. Taking the shell out of flow means it never contributes to
-    // body's scrollHeight at all, so there's nothing for the document to
-    // scroll regardless of any viewport-unit rounding; `main` below stays the
-    // only scrolling region.
-    //
-    // This doesn't reintroduce the earlier per-page nav jump: that bug came
-    // from the nav being independently `position: fixed` while page content
-    // scrolled the document separately, so the two disagreed on which chrome
-    // state was current. Here the whole shell is the one fixed element, so
-    // header/nav never disagree with content — they're just flex children
-    // riding along as the shell (and `inset: 0` with it) tracks the live
-    // viewport.
-    <Box
-      sx={{
-        position: 'fixed',
-        inset: 0,
-        mx: 'auto',
-        display: 'flex',
-        maxWidth: '32rem',
-        flexDirection: 'column',
-        overflow: 'hidden',
-      }}
-    >
+    <AppShell>
       {/* Top bar. iOS status bar is translucent (viewport-fit=cover), so this
           needs its own safe-area padding or it renders under the notch/clock.
           Sticky (not fixed) — the page itself is the scroll container, so this
@@ -158,27 +131,31 @@ export function AppLayout() {
         component="main"
         sx={{
           flex: 1,
+          minHeight: 0,
           overflowY: 'auto',
+          overscrollBehavior: 'contain',
+          // Keeps a focused field clear of the keyboard's edge and the header.
+          scrollPaddingBlock: '4rem',
           pl: 'var(--app-gutter-left)',
           pr: 'var(--app-gutter-right)',
           pt: 2,
           pb: 2,
         }}
       >
-        <PingAckBanner />
         <NotificationsBanner />
         <WhatsNewGate />
         <Outlet />
       </Box>
 
-      {/* Bottom tab bar — floating pill, inset from the screen edges. A
-          plain (non-positioned) flex child of the shell now, not fixed —
-          see the shell comment above for why. This outer element is a pure
-          padding wrapper for the horizontal gutter + bottom safe-area inset;
-          the pill look lives on the GlassCard nested inside. */}
+      {/* Bottom tab bar — floating pill, inset from the screen edges. This
+          outer element is a pure padding wrapper for the horizontal gutter +
+          bottom safe-area inset; the pill look lives on the GlassCard nested
+          inside. Hidden (not unmounted) while typing: there's no room for it
+          above a keyboard, and it would sit right where a thumb is typing. */}
       <Box
         component="nav"
         sx={{
+          display: keyboardOpen ? 'none' : 'block',
           flexShrink: 0,
           pl: 'var(--app-gutter-left)',
           pr: 'var(--app-gutter-right)',
@@ -271,7 +248,7 @@ export function AppLayout() {
           ))}
         </GlassCard>
       </Box>
-    </Box>
+    </AppShell>
   )
 }
 

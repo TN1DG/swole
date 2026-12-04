@@ -7,7 +7,7 @@ import type { Id } from '../../../convex/_generated/dataModel'
 import { FriendTrophyCard } from './FriendTrophyCard'
 import { useCardExport } from '../share/useCardExport'
 import { CHECKERBOARD_SX, type CardVariant } from '../share/cardVariant'
-import { cardFileName, type PickableFormat } from '../share/cardFormat'
+import { cardFileName, FORMAT_OPTIONS, type PickableFormat } from '../share/cardFormat'
 import { CardExportButtons, CardOptions } from '../share/CardExportControls'
 
 // A friend's download of someone else's workout — stats only, no photo step
@@ -49,7 +49,7 @@ export function FriendTrophyPage() {
         Download Trophy
       </Typography>
 
-      <CardOptions format={format} onFormatChange={setFormat} variant={variant} onVariantChange={setVariant} />
+      <CardOptions options={FORMAT_OPTIONS} format={format} onFormatChange={setFormat} variant={variant} onVariantChange={setVariant} />
 
       <Box
         sx={{

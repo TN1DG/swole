@@ -188,7 +188,6 @@ export function ClanChatPage() {
 
       <Composer
         disabled={!thread}
-        canPing
         pingFlareKey={pingFlareKey}
         onSend={send}
         onPing={() => setPinging(true)}

@@ -22,26 +22,25 @@ function describe(n: Notification): { text: string; to: string } {
       return { text: `${n.fromName} sent you a friend request`, to: '/friends' }
     case 'friend_request_accepted':
       return { text: `${n.fromName} accepted your friend request`, to: '/friends' }
-    case 'ping_received':
-      return { text: `${n.fromName} is heading to the gym`, to: `/friends/${n.fromUserId}/chat` }
-    case 'workout_finished_after_ping':
-      return {
-        text: `${n.fromName} won the battle 🏆`,
-        to: n.workoutId ? `/friends/${n.fromUserId}/${n.workoutId}` : `/friends/${n.fromUserId}/chat`,
-      }
+    case 'friend_training':
+      // No tense: it stays in the inbox after the session has ended.
+      return { text: `${n.fromName} hit the gym 💪`, to: `/friends/${n.fromUserId}` }
     case 'post_liked':
       return { text: `${n.fromName}${others} liked your post`, to: n.postId ? `/feed/${n.postId}` : '/friends' }
     case 'post_commented':
       return { text: `${n.fromName}${others} commented on your post`, to: n.postId ? `/feed/${n.postId}` : '/friends' }
     case 'post_reposted':
       return { text: `${n.fromName}${others} reposted you`, to: n.postId ? `/feed/${n.postId}` : '/friends' }
+    // A kind from a newer server than this bundle must not crash the page.
+    default:
+      return { text: `New activity from ${n.fromName}`, to: '/friends' }
   }
 }
 
 export function NotificationsPage() {
   const { results, status, loadMore } = usePaginatedQuery(
     api.notifications.listRecent,
-    {},
+    { includeTraining: true },
     { initialNumItems: 25 },
   )
   const markAllRead = useMutation(api.notifications.markAllRead)

@@ -146,8 +146,11 @@ describe('deleteAccount: pings and challenges', () => {
     const t = createBackend()
     const { alice, bob } = await twoFriends(t)
 
-    await alice.user.mutation(api.pings.send, { toUserId: bob.userId })
-    await bob.user.mutation(api.pings.send, { toUserId: alice.userId })
+    await t.run(async (ctx) => {
+      const [a, b] = [alice.userId, bob.userId]
+      await ctx.db.insert('gymPings', { fromUserId: a, toUserId: b, sentAt: 1 })
+      await ctx.db.insert('gymPings', { fromUserId: b, toUserId: a, sentAt: 1 })
+    })
 
     await deleteAccountAndPurge(t, alice.user)
 
