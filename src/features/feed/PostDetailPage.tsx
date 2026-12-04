@@ -9,6 +9,7 @@ import { errorMessage } from '../../lib/errors'
 import { Avatar } from '../../components/Avatar'
 import { PostCard } from './PostCard'
 import { LIMITS } from '../../../convex/validation'
+import { BackIcon, CloseIcon } from '../../components/icons'
 
 export function PostDetailPage() {
   const { postId } = useParams()
@@ -58,7 +59,7 @@ export function PostDetailPage() {
   return (
     <Box>
       <Typography component={Link} to="/friends" variant="body2" color="text.secondary" sx={{ textDecoration: 'none' }}>
-        ← Feed
+        <BackIcon /> Feed
       </Typography>
 
       <Box sx={{ mt: 1.5 }}>
@@ -91,7 +92,7 @@ export function PostDetailPage() {
                 sx={{ flexShrink: 0, color: 'text.secondary' }}
                 onClick={() => void deleteComment({ commentId: comment._id })}
               >
-                ✕
+                <CloseIcon />
               </IconButton>
             )}
           </Box>

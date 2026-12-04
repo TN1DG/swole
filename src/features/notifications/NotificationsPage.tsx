@@ -24,7 +24,7 @@ function describe(n: Notification): { text: string; to: string } {
       return { text: `${n.fromName} accepted your friend request`, to: '/friends' }
     case 'friend_training':
       // No tense: it stays in the inbox after the session has ended.
-      return { text: `${n.fromName} hit the gym 💪`, to: `/friends/${n.fromUserId}` }
+      return { text: `${n.fromName} hit the gym`, to: `/friends/${n.fromUserId}` }
     case 'post_liked':
       return { text: `${n.fromName}${others} liked your post`, to: n.postId ? `/feed/${n.postId}` : '/friends' }
     case 'post_commented':

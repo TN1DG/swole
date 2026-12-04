@@ -1,6 +1,6 @@
 import { forwardRef, useState } from 'react'
 import { Box, Typography } from '@mui/material'
-import { BarbellIcon } from '../../components/icons'
+import { BarbellIcon, TrophyIcon } from '../../components/icons'
 import { formatDuration } from '../../../convex/fitness'
 import { photoShape, type PhotoShape } from '../../lib/photoShape'
 import { useWeightUnit } from '../../lib/useWeightUnit'
@@ -87,7 +87,7 @@ export const RectCard = forwardRef<
       </Typography>
       <Typography sx={{ fontSize: '2.8cqw', lineHeight: 1.4, color: 'rgb(255 255 255 / 0.75)' }}>
         {date} · {formatDuration(durationMs)} · {formatWeightWithUnit(volumeKg)} · {setCount} sets
-        {prCount > 0 && ` · 🏆 ${prCount}`}
+        {prCount > 0 && ` · ${prCount} PR${prCount > 1 ? 's' : ''}`}
       </Typography>
     </Box>
   )
@@ -108,7 +108,7 @@ export const RectCard = forwardRef<
               sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 500 }}
             >
               {line.setCount} × {line.name}
-              {line.isPr && ' 🏆'}
+              {line.isPr && <> <TrophyIcon color="#fbbf24" label="Record" /></>}
             </Box>
             {layout.columns === 1 && line.top && line.top.weightKg > 0 && (
               <Box component="span" sx={{ flexShrink: 0, color: 'rgb(255 255 255 / 0.75)' }}>

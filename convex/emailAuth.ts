@@ -1,6 +1,6 @@
 import { v, type Value } from 'convex/values'
 import type { EmailConfig, GenericActionCtxWithAuthConfig } from '@convex-dev/auth/server'
-import { internalMutation } from './_generated/server'
+import { internalMutation, query } from './_generated/server'
 import { internal } from './_generated/api'
 import type { Doc, DataModel } from './_generated/dataModel'
 import { rateLimiter } from './rateLimiter'
@@ -34,6 +34,12 @@ export const recordSendAttemptOrThrow = internalMutation({
       throw new Error('Too many requests — check your inbox or try again in a few minutes.')
     }
   },
+})
+
+// Whether this deployment can send a reset code. Previews deliberately can't.
+export const canSendEmail = query({
+  args: {},
+  handler: async () => Boolean(process.env.RESEND_API_KEY),
 })
 
 // A 6-digit code, typed by hand — short enough to enter without leaving the

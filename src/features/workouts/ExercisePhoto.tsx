@@ -8,6 +8,7 @@ import type { WorkoutPhoto } from '../../../convex/workoutPhotos'
 import { errorMessage } from '../../lib/errors'
 import { optimizeImage } from '../../lib/optimizeImage'
 import { uploadBlob } from '../../lib/uploadBlob'
+import { CameraIcon } from '../../components/icons'
 
 const SIZE = 40
 
@@ -156,7 +157,7 @@ export function ExercisePhoto({
             opacity: busy ? 0.6 : 1,
           }}
         >
-          {busy ? '…' : '📷'}
+          {busy ? '…' : <CameraIcon size={20} />}
         </ButtonBase>
       )}
 

@@ -12,6 +12,7 @@ import { ExercisePicker } from './ExercisePicker'
 import { RestTimer } from './RestTimer'
 import { GlassTile } from '../../components/GlassTile'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon, CloseIcon, TrophyIcon } from '../../components/icons'
 
 // The exact shape getActive returns, minus null — TypeScript derives it
 // from the backend function, so the two can never drift apart.
@@ -112,7 +113,7 @@ export function ActiveWorkout({ workout, onFinished }: Props) {
         >
           <span>Couldn't save — check your connection and retry.</span>
           <IconButton size="small" onClick={() => setSaveError(false)} aria-label="Dismiss" sx={{ color: 'inherit' }}>
-            ✕
+            <CloseIcon />
           </IconButton>
         </Box>
       )}
@@ -302,7 +303,7 @@ function ExerciseCard({
               moveExercise({ workoutExerciseId: entry.workoutExerciseId, direction: 'up' }).catch(onSaveError)
             }
           >
-            ▲
+            <ChevronUpIcon />
           </IconButton>
           <IconButton
             size="small"
@@ -313,7 +314,7 @@ function ExerciseCard({
               moveExercise({ workoutExerciseId: entry.workoutExerciseId, direction: 'down' }).catch(onSaveError)
             }
           >
-            ▼
+            <ChevronDownIcon />
           </IconButton>
         </Box>
 
@@ -347,7 +348,7 @@ function ExerciseCard({
           sx={{ color: 'text.secondary' }}
           onClick={() => setConfirmRemoveOpen(true)}
         >
-          ✕
+          <CloseIcon />
         </IconButton>
       </Box>
 
@@ -361,7 +362,7 @@ function ExerciseCard({
           gap: SET_ROW_GAP,
         }}
       >
-        {['Set', 'kg', 'Reps', '✓', ''].map((label, i) => (
+        {['Set', 'kg', 'Reps', 'Done', ''].map((label, i) => (
           <Typography
             key={i}
             variant="caption"
@@ -524,7 +525,7 @@ function SetRow({
         onClick={() => updateSet({ setId: set._id, ...nextKind(set) }).catch(onSaveError)}
       >
         {set.isWarmup ? 'W' : set.toFailure ? 'F' : set.setNumber}
-        {isPr && ' 🏆'}
+        {isPr && <> <TrophyIcon color="var(--color-pr)" label="Record" /></>}
       </ButtonBase>
 
       <TextField
@@ -597,7 +598,7 @@ function SetRow({
           if (nowCompleted) onSetCompleted()
         }}
       >
-        ✓
+        <CheckIcon />
       </ButtonBase>
 
       <IconButton
@@ -606,7 +607,7 @@ function SetRow({
         sx={{ justifySelf: 'center', color: 'text.secondary' }}
         onClick={() => removeSet({ setId: set._id }).catch(onSaveError)}
       >
-        ✕
+        <CloseIcon />
       </IconButton>
     </Box>
   )

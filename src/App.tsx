@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { Authenticated, Unauthenticated, AuthLoading } from 'convex/react'
 import { Box } from '@mui/material'
 import { AppLayout } from './components/AppLayout'
+import { ConnectionNotice } from './components/ConnectionNotice'
 import { OnboardingGate } from './features/onboarding/OnboardingGate'
 import { SignInPage } from './features/auth/SignInPage'
 import { ThemeSync } from './theme/AppThemeProvider'
@@ -107,6 +108,7 @@ function PostLinkRedirect() {
 export default function App() {
   return (
     <>
+      <ConnectionNotice />
       {/* While Convex checks for an existing session, show a splash. */}
       <AuthLoading>
         <Box sx={{ display: 'flex', minHeight: '100svh', alignItems: 'center', justifyContent: 'center', color: 'text.secondary' }}>

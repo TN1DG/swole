@@ -23,6 +23,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ExercisePhoto } from '../workouts/ExercisePhoto'
 import { setBadge, setBadgeColor } from '../workouts/setDisplay'
 import { SetReps } from '../workouts/SetReps'
+import { BackIcon, TrophyIcon } from '../../components/icons'
 
 export function WorkoutDetailPage() {
   const { workoutId } = useParams()
@@ -79,7 +80,7 @@ export function WorkoutDetailPage() {
   return (
     <Box>
       <Typography component={Link} to="/history" variant="body2" color="text.secondary" sx={{ textDecoration: 'none' }}>
-        ← History
+        <BackIcon /> History
       </Typography>
 
       <Typography variant="h4" sx={{ mt: 1, fontWeight: 'bold' }}>
@@ -100,7 +101,7 @@ export function WorkoutDetailPage() {
                 sx={{ minWidth: 0, textAlign: 'left', fontWeight: 600, color: 'primary.main' }}
               >
                 {entry.exercise.name}
-                {prSet.has(entry.exercise._id) && ' 🏆'}
+                {prSet.has(entry.exercise._id) && <> <TrophyIcon color="var(--color-pr)" label="Record" /></>}
               </ButtonBase>
               <ExercisePhoto
                 workoutExerciseId={entry.workoutExerciseId}

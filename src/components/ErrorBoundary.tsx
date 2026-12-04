@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from 'react'
 import { Box, Button, Typography } from '@mui/material'
 import { isStaleChunkError, reloadForStaleChunk } from '../lib/staleChunk'
+import { WarningIcon } from './icons'
 
 // Catches render-time crashes anywhere in the tree so users get a reload
 // button instead of a blank white screen. (Class component because React
@@ -57,7 +58,7 @@ export class ErrorBoundary extends Component<
             textAlign: 'center',
           }}
         >
-          <Typography sx={{ fontSize: '1.875rem' }}>😵</Typography>
+          <WarningIcon size={40} />
           <Typography variant="h6" sx={{ mt: 1.5, fontWeight: 'bold' }}>
             Something went wrong
           </Typography>

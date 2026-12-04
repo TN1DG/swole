@@ -488,7 +488,7 @@ export function GoalSlide({
         sx={{ mt: 2 }}
         onClick={() => void handleFinish()}
       >
-        {submitting ? 'One sec…' : goal === null ? 'Choose a goal to continue' : "Let's Lift 💪"}
+        {submitting ? 'One sec…' : goal === null ? 'Choose a goal to continue' : "Let's Lift"}
       </Button>
     </Box>
   )

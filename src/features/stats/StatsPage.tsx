@@ -22,6 +22,7 @@ import {
 } from '../../lib/bodyUnits'
 import type { WeightUnit } from '../../lib/weightFormat'
 import { SegmentedControl } from '../../components/SegmentedControl'
+import { BackIcon } from '../../components/icons'
 
 export function StatsPage() {
   const navigate = useNavigate()
@@ -134,7 +135,7 @@ export function StatsPage() {
   return (
     <Box>
       <Typography component={Link} to="/profile" variant="body2" color="text.secondary" sx={{ textDecoration: 'none' }}>
-        ← Profile
+        <BackIcon /> Profile
       </Typography>
       <Typography variant="h5" sx={{ mt: 1, fontWeight: 'bold' }}>
         My Stats
