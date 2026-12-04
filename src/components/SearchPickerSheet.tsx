@@ -38,7 +38,7 @@ export function SearchPickerSheet<T>({
     <BottomSheet
       open
       onClose={() => onClose()}
-      paperSx={{ height: '75svh', display: 'flex', flexDirection: 'column', p: 2 }}
+      paperSx={{ height: 'calc(var(--app-height, 100svh) * 0.75)', display: 'flex', flexDirection: 'column', p: 2 }}
     >
       <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
         {title}
