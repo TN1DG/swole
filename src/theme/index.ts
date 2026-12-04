@@ -1,5 +1,5 @@
 import { createTheme, type Theme } from '@mui/material/styles'
-import type { ThemePreset } from './presets'
+import { readableAccent, type ThemePreset } from './presets'
 import { fixedTokens } from './tokens'
 
 // Two palette slots the default MUI palette has no home for: the secondary
@@ -23,7 +23,8 @@ function pathColor(theme: Theme, color: unknown): string | undefined {
   const [group, shade, ...rest] = color.split('.')
   if (!group || !shade || rest.length > 0) return undefined
   const palette = theme.palette as unknown as Record<string, Record<string, unknown> | undefined>
-  const value = palette[group]?.[shade]
+  // Accent-coloured words use the readable shade, not the fill colour.
+  const value = palette[group]?.[group === 'primary' && shade === 'main' ? 'light' : shade]
   return typeof value === 'string' ? value : undefined
 }
 
@@ -32,7 +33,8 @@ export const buildTheme = (preset: ThemePreset) => createTheme({
     mode: 'dark',
     background: { default: preset.bg, paper: preset.surface },
     text: { primary: preset.text, secondary: preset.muted },
-    primary: { main: preset.accent, contrastText: preset.accentFg },
+    // `light` is the accent as text: see readableAccent.
+    primary: { main: preset.accent, light: readableAccent(preset), contrastText: preset.accentFg },
     success: { main: fixedTokens.success },
     error: { main: fixedTokens.error },
     divider: preset.border,
@@ -89,10 +91,13 @@ export const buildTheme = (preset: ThemePreset) => createTheme({
       styleOverrides: {
         // MUI v9 dropped the old combined classKeys (containedPrimary etc.)
         // in favor of composable slots — check ownerState instead.
-        root: ({ ownerState }) => ({
+        root: ({ ownerState, theme }) => ({
           textTransform: 'none',
           fontWeight: 600,
           borderRadius: 12,
+          // Accent-coloured words, not fills, get the readable shade.
+          ...((ownerState.variant === 'text' || ownerState.variant === 'outlined') &&
+            ownerState.color === 'primary' && { color: theme.palette.primary.light }),
           // A thumb's worth, whatever the label's size.
           ...(ownerState.size === 'small' && { minHeight: 40 }),
           // Replaces the old `btn-glow` utility — every contained/primary

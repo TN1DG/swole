@@ -97,7 +97,7 @@ export function WorkoutDetailPage() {
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
               <ButtonBase
                 onClick={() => setSelected(entry.exercise)}
-                sx={{ minWidth: 0, textAlign: 'left', fontWeight: 600, color: 'primary.main' }}
+                sx={{ minWidth: 0, textAlign: 'left', fontWeight: 600, color: 'primary.light' }}
               >
                 {entry.exercise.name}
                 {prSet.has(entry.exercise._id) && <> <TrophyIcon color="var(--color-pr)" label="Record" /></>}

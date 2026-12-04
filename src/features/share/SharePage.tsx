@@ -83,38 +83,13 @@ export function SharePage() {
       />
       <Box component="input" ref={galleryInputRef} type="file" accept="image/*" onChange={handleFile} sx={{ display: 'none' }} />
 
-      <Box sx={{ mt: 1.5, display: 'flex', gap: 1 }}>
-        <GlassTile
-          component="button"
-          onClick={() => cameraInputRef.current?.click()}
-          sx={{ flex: 1, py: 1.5, fontSize: '0.875rem', fontWeight: 600, border: 'none', cursor: 'pointer', font: 'inherit', color: 'text.primary' }}
-        >
-          <CameraIcon /> Take Photo
-        </GlassTile>
-        <GlassTile
-          component="button"
-          onClick={() => galleryInputRef.current?.click()}
-          sx={{ flex: 1, py: 1.5, fontSize: '0.875rem', fontWeight: 600, border: 'none', cursor: 'pointer', font: 'inherit', color: 'text.primary' }}
-        >
-          <ImageIcon /> Choose Photo
-        </GlassTile>
-      </Box>
-
-      {photoUrl && (
-        <Button size="small" color="inherit" sx={{ mt: 0.5, color: 'text.secondary' }} onClick={() => setPicked(null)}>
-          Remove photo
-        </Button>
-      )}
-
-      <CardOptions options={SHARE_FORMAT_OPTIONS} format={format} onFormatChange={setFormat} variant={variant} onVariantChange={setVariant} />
-
       {/* The exportable preview. The checkerboard is on this wrapper, which
           sits OUTSIDE frameRef and so never reaches the PNG — without it a
           transparent card looks identical to a solid one against the app's
           own dark page. */}
       <Box
         sx={{
-          mt: 1.5,
+          mt: 2,
           overflow: 'hidden',
           borderRadius: '12px',
           border: '1px solid',
@@ -140,6 +115,35 @@ export function SharePage() {
       </Box>
 
       <CardExportButtons busy={busy} onSave={() => void save()} onShare={() => void share()} />
+
+      <Typography variant="overline" color="text.secondary" component="h2" sx={{ display: 'block', mt: 3 }}>
+        Photo and style
+      </Typography>
+      <Box sx={{ mt: 0.5, display: 'flex', gap: 1 }}>
+        <GlassTile
+          component="button"
+          onClick={() => cameraInputRef.current?.click()}
+          sx={{ flex: 1, py: 1.5, fontSize: '0.875rem', fontWeight: 600, border: 'none', cursor: 'pointer', font: 'inherit', color: 'text.primary' }}
+        >
+          <CameraIcon /> Take Photo
+        </GlassTile>
+        <GlassTile
+          component="button"
+          onClick={() => galleryInputRef.current?.click()}
+          sx={{ flex: 1, py: 1.5, fontSize: '0.875rem', fontWeight: 600, border: 'none', cursor: 'pointer', font: 'inherit', color: 'text.primary' }}
+        >
+          <ImageIcon /> Choose Photo
+        </GlassTile>
+      </Box>
+
+      {photoUrl && (
+        <Button size="small" color="inherit" sx={{ mt: 0.5, color: 'text.secondary' }} onClick={() => setPicked(null)}>
+          Remove photo
+        </Button>
+      )}
+
+      <CardOptions options={SHARE_FORMAT_OPTIONS} format={format} onFormatChange={setFormat} variant={variant} onVariantChange={setVariant} />
+
     </Box>
   )
 }

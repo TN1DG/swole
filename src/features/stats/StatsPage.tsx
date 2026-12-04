@@ -136,7 +136,7 @@ export function StatsPage() {
       <Typography component={Link} to="/profile" variant="body2" color="text.secondary" sx={{ textDecoration: 'none' }}>
         <BackIcon /> Profile
       </Typography>
-      <Typography variant="h5" sx={{ mt: 1, fontWeight: 'bold' }}>
+      <Typography component="h1" variant="h5" sx={{ mt: 1, fontWeight: 'bold' }}>
         My Stats
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
@@ -189,7 +189,7 @@ export function StatsPage() {
               <TextField
                 value={fields.height}
                 onChange={(e) => setField('height', e.target.value)}
-                slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+                slotProps={{ htmlInput: { 'aria-label': 'Height in centimetres', inputMode: 'decimal' } }}
                 placeholder="180"
                 fullWidth
                 sx={{ mt: 0.5 }}
@@ -203,7 +203,7 @@ export function StatsPage() {
             <TextField
               value={fields.weight}
               onChange={(e) => setField('weight', e.target.value)}
-              slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+              slotProps={{ htmlInput: { 'aria-label': 'Weight', inputMode: 'decimal' } }}
               placeholder={units === 'lb' ? '175' : '80'}
               fullWidth
               sx={{ mt: 0.5 }}
@@ -218,7 +218,7 @@ export function StatsPage() {
           <TextField
             value={age}
             onChange={(e) => setAge(e.target.value)}
-            slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+            slotProps={{ htmlInput: { 'aria-label': 'Age', inputMode: 'numeric' } }}
             placeholder="30"
             fullWidth
             sx={{ mt: 0.5 }}
@@ -306,7 +306,7 @@ export function StatsPage() {
           <TextField
             value={dailyGoal}
             onChange={(e) => setDailyGoal(e.target.value)}
-            slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+            slotProps={{ htmlInput: { 'aria-label': 'Daily lifting goal in kilograms', inputMode: 'decimal' } }}
             placeholder="2000"
             fullWidth
             sx={{ mt: 0.5 }}
