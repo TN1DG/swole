@@ -41,7 +41,7 @@ export function ExerciseDetail({ exercise, record, onClose }: Props) {
     <BottomSheet
       open
       onClose={() => onClose()}
-      paperSx={{ maxHeight: '85svh', display: 'flex', flexDirection: 'column', p: 2, overflowY: 'auto', ...noScrollbarSx }}
+      paperSx={{ display: 'flex', flexDirection: 'column', p: 2, overflowY: 'auto', ...noScrollbarSx }}
     >
       <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
         <Box>

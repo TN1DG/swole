@@ -1,4 +1,5 @@
 import { Drawer, type DrawerProps, type SxProps, type Theme } from '@mui/material'
+import { useKeyboardOpen } from '../lib/appViewport'
 
 // Wraps MUI's bottom Drawer with the app's existing bottom-sheet look
 // (rounded top corners only, safe-area-aware bottom padding, capped at the
@@ -12,6 +13,7 @@ export function BottomSheet({
   paperSx,
   ...props
 }: DrawerProps & { paperSx?: SxProps<Theme> }) {
+  const keyboardOpen = useKeyboardOpen()
   return (
     <Drawer
       anchor="bottom"
@@ -24,8 +26,10 @@ export function BottomSheet({
               mx: 'auto',
               width: '100%',
               maxWidth: '32rem', // matches AppLayout's max-w-lg shell
-              maxHeight: '85svh',
-              pb: 'max(1rem, env(safe-area-inset-bottom))',
+              // Sits on top of the keyboard rather than behind it.
+              bottom: 'var(--app-bottom-inset, 0px)',
+              maxHeight: 'calc(var(--app-height, 100svh) * 0.85)',
+              pb: keyboardOpen ? '1rem' : 'max(1rem, env(safe-area-inset-bottom))',
             },
             ...(Array.isArray(paperSx) ? paperSx : [paperSx]),
           ],

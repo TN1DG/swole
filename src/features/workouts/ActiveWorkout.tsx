@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import { Box, Button, ButtonBase, IconButton, TextField, Typography } from '@mui/material'
@@ -453,6 +453,7 @@ function SetRow({
   // Inputs are local state while typing; committed to the server on blur /
   // when the set is checked off. Empty string instead of "0" placeholder.
   const [weight, setWeight] = useState(set.weightKg > 0 ? String(set.weightKg) : '')
+  const repsRef = useRef<HTMLInputElement>(null)
   const [reps, setReps] = useState(set.reps > 0 ? String(set.reps) : '')
 
   const parsedWeight = parseFloat(weight) || 0
@@ -529,6 +530,11 @@ function SetRow({
         slotProps={{
           htmlInput: {
             inputMode: 'decimal',
+            enterKeyHint: 'next',
+            'aria-label': `Set ${set.setNumber} weight`,
+            onKeyDown: (e: React.KeyboardEvent) => {
+              if (e.key === 'Enter') repsRef.current?.focus()
+            },
             style: { textAlign: 'center' },
             onFocus: (e: React.FocusEvent<HTMLInputElement>) => e.target.select(),
           },
@@ -536,6 +542,7 @@ function SetRow({
         sx={NUMBER_FIELD_SX}
       />
       <TextField
+        inputRef={repsRef}
         value={reps}
         onChange={(e) => setReps(e.target.value)}
         onBlur={() => commit()}
@@ -546,6 +553,11 @@ function SetRow({
         slotProps={{
           htmlInput: {
             inputMode: 'numeric',
+            enterKeyHint: 'done',
+            'aria-label': `Set ${set.setNumber} reps`,
+            onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
+              if (e.key === 'Enter') e.currentTarget.blur()
+            },
             style: { textAlign: 'center' },
             onFocus: (e: React.FocusEvent<HTMLInputElement>) => e.target.select(),
           },
@@ -567,7 +579,11 @@ function SetRow({
           border: set.completed ? 'none' : '1px solid',
           borderColor: 'divider',
         }}
+        // Keeps the keyboard up until the tap lands: closing it on press would
+        // move this button out from under the finger.
+        onMouseDown={(e) => e.preventDefault()}
         onClick={() => {
+          if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
           const nowCompleted = !set.completed
           commit({ completed: nowCompleted })
           // Only finishing a set starts a rest — un-checking one (a
