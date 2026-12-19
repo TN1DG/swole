@@ -82,6 +82,39 @@ describe('useCardExport save', () => {
   })
 })
 
+// A slow phone can let the tap "expire" before the card is drawn; the share
+// sheet then refuses to open, which used to look like nothing happening.
+describe('useCardExport when things go wrong', () => {
+  it('downloads instead when the share sheet won’t open', async () => {
+    setDevice(IPHONE, { platform: 'iPhone' })
+    share.mockRejectedValue(new DOMException('no gesture', 'NotAllowedError'))
+    const { result } = renderExport()
+    await act(() => result.current.save())
+    expect(anchorClicks).toEqual(['swole-push-story.png'])
+  })
+
+  it('keeps the file alive long enough for the download to read it', async () => {
+    vi.useFakeTimers()
+    setDevice(ANDROID)
+    const { result } = renderExport()
+    await act(() => result.current.save())
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled()
+    vi.runAllTimers()
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:card')
+    vi.useRealTimers()
+  })
+
+  it('tells you when the card can’t be drawn', async () => {
+    const { domToBlob } = await import('modern-screenshot')
+    vi.mocked(domToBlob).mockRejectedValueOnce(new Error('boom'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    setDevice(ANDROID)
+    const { result } = renderExport()
+    await act(() => result.current.save())
+    expect(result.current.error).toMatch(/try again/i)
+  })
+})
+
 describe('useCardExport share', () => {
   it('opens the share sheet on any device that can share files', async () => {
     setDevice(ANDROID)
