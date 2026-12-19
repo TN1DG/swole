@@ -95,6 +95,7 @@ export function WorkoutsPage() {
         variant="contained"
         fullWidth
         sx={{ mt: 2 }}
+        data-tour="start-workout"
         onClick={() => void start({ localHour: new Date().getHours() })}
       >
         Start Empty Workout

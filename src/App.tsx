@@ -31,6 +31,9 @@ const LibraryPage = lazy(() =>
 const ProfilePage = lazy(() =>
   import('./features/profile/ProfilePage').then((m) => ({ default: m.ProfilePage })),
 )
+const JournalPage = lazy(() =>
+  import('./features/journal/JournalPage').then((m) => ({ default: m.JournalPage })),
+)
 const StatsPage = lazy(() =>
   import('./features/stats/StatsPage').then((m) => ({ default: m.StatsPage })),
 )
@@ -149,6 +152,7 @@ export default function App() {
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/favorites" element={<Navigate to="/library?tab=exercises&favorites=1" replace />} />
                 <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/journal" element={<JournalPage />} />
                 <Route path="/stats" element={<StatsPage />} />
                 <Route path="/nutrition/consistency" element={<CaloricConsistencyPage />} />
                 <Route path="/friends" element={<FriendsPage />} />

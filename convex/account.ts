@@ -9,6 +9,7 @@ import { rateLimiter } from './rateLimiter'
 import { awardPoints } from './profiles'
 import { cascadeDeletePost } from './feed'
 import { removeFromClan } from './clans'
+import { deleteWorkoutComments } from './journal'
 
 // Deleting an account touches ~28 tables. Doing it in one mutation worked
 // fine for small accounts and would have failed outright for a heavy one:
@@ -382,6 +383,7 @@ export const purgeAccountData = internalMutation({
         await deleteWorkoutExercise(ctx, we)
         budget.left -= sets.length + 1
       }
+      await deleteWorkoutComments(ctx, workout._id)
       await ctx.db.delete(workout._id)
       budget.left -= 1
     }

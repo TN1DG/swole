@@ -277,3 +277,53 @@ describe('ActiveWorkout steppers', () => {
     expect(state.mutation).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('ActiveWorkout exercise options', () => {
+  function renderEntry(name: string, extra: object, comments: unknown = []) {
+    state.queries.set(getFunctionName(api.prs.listMine), [])
+    state.queries.set(getFunctionName(api.profiles.getMine), { unitPreference: 'kg' })
+    state.queries.set(getFunctionName(api.journal.forWorkout), comments ?? undefined)
+    const workout = workoutWith([{ weightKg: 20, reps: 8 }]) as {
+      exercises: { exercise: { name: string }; sets: object[] }[]
+    }
+    const entry = workout.exercises[0]!
+    entry.exercise.name = name
+    Object.assign(entry, extra)
+    if ('unilateral' in extra) Object.assign(entry.sets[0]!, { repsLeft: 10, repsRight: 8 })
+    return render(<ActiveWorkout workout={workout as never} onFinished={vi.fn()} />)
+  }
+
+  it('gives a unilateral exercise a left and a right box, and both count', async () => {
+    renderEntry('Split Squat', { unilateral: true })
+    expect(screen.getByText(/360 kg/)).toBeInTheDocument()
+    const right = screen.getByLabelText('Set 1 right reps')
+    expect(screen.getByLabelText('Set 1 left reps')).toHaveValue('10')
+    await userEvent.clear(right)
+    await userEvent.type(right, '9')
+    await userEvent.tab()
+    expect(state.mutation).toHaveBeenCalledWith(expect.objectContaining({ repsLeft: 10, repsRight: 9 }))
+  })
+
+  it('offers a bench angle on incline exercises only', async () => {
+    const { unmount } = renderEntry('Incline Bench Press', {})
+    await userEvent.click(screen.getByRole('button', { name: '30°' }))
+    expect(state.mutation).toHaveBeenCalledWith({ workoutExerciseId: 'we1', angle: 30 })
+    unmount()
+    renderEntry('Bench Press', {})
+    expect(screen.queryByRole('button', { name: '30°' })).not.toBeInTheDocument()
+  })
+
+  it('saves a comment when you leave the field', async () => {
+    renderEntry('Bench Press', {})
+    await userEvent.click(screen.getByRole('button', { name: 'Comment on Bench Press' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Comment on Bench Press' }), 'Elbows in')
+    await userEvent.tab()
+    expect(state.mutation).toHaveBeenCalledWith({ workoutExerciseId: 'we1', text: 'Elbows in' })
+  })
+
+  // Offering an empty box before the saved one arrives would overwrite it.
+  it('offers no comment box until comments have loaded', () => {
+    renderEntry('Bench Press', {}, null)
+    expect(screen.queryByRole('button', { name: /comment on/i })).not.toBeInTheDocument()
+  })
+})

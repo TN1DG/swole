@@ -33,6 +33,7 @@ import type * as friendships from "../friendships.js";
 import type * as history from "../history.js";
 import type * as http from "../http.js";
 import type * as identity from "../identity.js";
+import type * as journal from "../journal.js";
 import type * as messages from "../messages.js";
 import type * as migrations from "../migrations.js";
 import type * as notifications from "../notifications.js";
@@ -90,6 +91,7 @@ declare const fullApi: ApiFromModules<{
   history: typeof history;
   http: typeof http;
   identity: typeof identity;
+  journal: typeof journal;
   messages: typeof messages;
   migrations: typeof migrations;
   notifications: typeof notifications;
