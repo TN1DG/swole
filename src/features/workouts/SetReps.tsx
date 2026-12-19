@@ -1,6 +1,6 @@
 import Tooltip from '@mui/material/Tooltip'
 import Box from '@mui/material/Box'
-import type { SetLike } from './setDisplay'
+import { repsText, type SetLike } from './setDisplay'
 
 // A finished set's reps. An estimate (a to-failure set logged without a count)
 // shows as "~8" with an explanation; a to-failure set nothing could be
@@ -16,5 +16,5 @@ export function SetReps({ set }: { set: SetLike }) {
     )
   }
   if (set.toFailure && set.reps === 0) return <>—</>
-  return <>{set.reps}</>
+  return <>{repsText(set)}</>
 }

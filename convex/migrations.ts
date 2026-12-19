@@ -1,7 +1,7 @@
 import { internalMutation } from './_generated/server'
 import type { Id } from './_generated/dataModel'
 import type { GenericId } from 'convex/values'
-import { utcWeekStart, WEEK_MS } from './fitness'
+import { setVolumeKg, utcWeekStart, WEEK_MS } from './fitness'
 import { reconcileWeek } from './points'
 
 // One-off, run manually before deploying email verification to a deployment
@@ -92,7 +92,7 @@ export const backfillScoring = internalMutation({
         setCount += completed.length
         volumeKg += completed
           .filter((s) => !s.isWarmup && s.weightKg > 0 && s.reps > 0)
-          .reduce((sum, s) => sum + s.weightKg * s.reps, 0)
+          .reduce((sum, s) => sum + setVolumeKg(s), 0)
       }
 
       // prCount is approximated from records still pointing at this workout.

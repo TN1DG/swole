@@ -32,29 +32,10 @@ import {
 import type { WeightUnit } from '../../lib/weightFormat'
 import { SegmentedControl } from '../../components/SegmentedControl'
 
-const STORY_SLIDES = [
-  {
-    title: 'Built in the gym, not a boardroom.',
-    body: "Swole is one lifter's personal project — built to log sets, chase PRs, and stay honest about training. Now it's yours too.",
-  },
-  {
-    title: 'Consistency earns its own trophy case.',
-    body: 'Log 2+ weeks in a row and badges start stacking — Consistent, Dedicated, Relentless, Iron Will. Miss a week and the streak resets. No participation trophies.',
-  },
-  {
-    title: 'Lift alone. Compete together.',
-    body: "Add friends by username, see who's grinding this week on the leaderboard, peek at their sessions. Nobody trains harder when nobody's watching — so let people watch.",
-  },
-  {
-    title: 'This app is never finished.',
-    body: "Every feature so far came from someone actually using it. Got something Swole's missing? There's a direct line to the developer on your Profile page — and it gets read.",
-  },
-] as const
-
-// index 0-3: story slides. 4: identity. 5: stats questionnaire. 6: goal.
-const IDENTITY_STEP = STORY_SLIDES.length
-const STATS_STEP = IDENTITY_STEP + 1
-const GOAL_STEP = STATS_STEP + 1
+const WELCOME_STEP = 0
+const IDENTITY_STEP = 1
+const STATS_STEP = 2
+const GOAL_STEP = 3
 
 export function WelcomeCarousel() {
   const [step, setStep] = useState(0)
@@ -68,13 +49,7 @@ export function WelcomeCarousel() {
 
   return (
     <Box sx={{ mx: 'auto', display: 'flex', minHeight: '100svh', maxWidth: '32rem', flexDirection: 'column', justifyContent: 'center', px: 3, py: 4 }}>
-      {step < IDENTITY_STEP && (
-        <StorySlide
-          index={step}
-          onNext={() => setStep(step + 1)}
-          onBack={step > 0 ? () => setStep(step - 1) : undefined}
-        />
-      )}
+      {step === WELCOME_STEP && <WelcomeSlide onNext={() => setStep(IDENTITY_STEP)} />}
       {step === IDENTITY_STEP && <IdentitySlide onNext={() => setStep(step + 1)} />}
       {step === STATS_STEP && (
         <StatsSlide
@@ -85,52 +60,25 @@ export function WelcomeCarousel() {
         />
       )}
       {step === GOAL_STEP && bodyStats && <GoalSlide stats={bodyStats} />}
-
-      {step < IDENTITY_STEP && (
-        <Box sx={{ mt: 4, display: 'flex', justifyContent: 'center', gap: 1 }}>
-          {STORY_SLIDES.map((_, i) => (
-            <Box
-              key={i}
-              sx={{ height: 6, width: 24, borderRadius: '9999px', bgcolor: i === step ? 'primary.main' : 'surface2.main' }}
-            />
-          ))}
-        </Box>
-      )}
     </Box>
   )
 }
 
-function StorySlide({
-  index,
-  onNext,
-  onBack,
-}: {
-  index: number
-  onNext: () => void
-  onBack?: () => void
-}) {
-  const slide = STORY_SLIDES[index]
-  // Renders nothing rather than crashing if the carousel is ever pointed past
-  // the end — a blank slide with a working Next button beats an ErrorBoundary
-  // mid-onboarding.
-  if (!slide) return null
-
+// One screen, then setup. What the app does is shown afterwards, with pictures
+// (features/tour), once there's an app behind it to try.
+function WelcomeSlide({ onNext }: { onNext: () => void }) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
       <Typography variant="h5" sx={{ fontWeight: 900, letterSpacing: '-0.02em' }}>
-        {slide.title}
+        Built in the gym, not a boardroom.
       </Typography>
       <Typography color="text.secondary" sx={{ mt: 2 }}>
-        {slide.body}
+        Log your sets, chase PRs and stay consistent with friends. Set up takes about a minute, then we&rsquo;ll show
+        you around.
       </Typography>
       <Button variant="contained" fullWidth sx={{ mt: 4 }} onClick={onNext}>
-        {index === STORY_SLIDES.length - 1 ? "Let's set you up" : 'Next'}
+        Let&rsquo;s set you up
       </Button>
-      {onBack && (
-        <Button variant="text" color="inherit" sx={{ mt: 1.5, textDecoration: 'underline', color: 'text.secondary' }} onClick={onBack}>
-          Back
-        </Button>
-      )}
     </Box>
   )
 }

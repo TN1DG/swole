@@ -19,6 +19,13 @@ export type Release = {
   changes: string[]
 }
 
+/**
+ * When the first-visit guide shipped (release 1.8.0). Accounts made after it get
+ * the guide; older ones get the popup below instead. SET THIS TO THE REAL DATE
+ * when promoting to main, or accounts made in between get neither.
+ */
+export const GUIDE_RELEASED_AT = Date.UTC(2026, 11, 19)
+
 // Newest first.
 //
 // Typed as a non-empty tuple so `CURRENT_RELEASE` below is a `Release` rather
@@ -26,6 +33,18 @@ export type Release = {
 // deleting the last one would be meaningless, so the invariant belongs in the
 // type instead of being re-checked at every use.
 export const RELEASES: [Release, ...Release[]] = [
+  {
+    version: '1.8.0',
+    releasedAt: GUIDE_RELEASED_AT,
+    summary: 'More detail for every exercise, a private journal, and saved pictures that include your photo.',
+    changes: [
+      'Comment on any exercise during or after a workout. Only you can see comments, and they all collect in your new Workout Journal, under Profile.',
+      'Training one side at a time? Tap L/R Unilateral on an exercise to log left and right reps. Both sides count toward your volume, and your weaker side sets your records.',
+      'Incline exercises now have a bench angle.',
+      'Fixed: pictures saved from Share as Photo were missing your workout photo.',
+      'New here, or want a refresher? Profile → How to use Swole walks you through the app.',
+    ],
+  },
   {
     version: '1.7.0',
     releasedAt: Date.UTC(2026, 11, 4),

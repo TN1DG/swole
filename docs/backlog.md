@@ -16,6 +16,32 @@ architecture review).
 
 ---
 
+## On `dev`, not shipped yet: release 1.8.0 (2026-12-19)
+
+- **Saved pictures lost the workout photo** (#68). The exporter had to `fetch()`
+  a `blob:` URL, which the production CSP's `connect-src` refuses; dev serves no
+  CSP, so it only broke once deployed. Cards now use `data:` URLs
+  (`useCoverBlob`). Still needs a check on a real iPhone and Android phone.
+- **Workout Journal** (`convex/journal.ts`): private comments per exercise, in
+  their own table so no friend or feed query can return one.
+- **Bench angle** on exercises with "incline" in the name, and **unilateral**
+  sets (`repsLeft`/`repsRight`). `reps` holds the weaker side, which is what
+  records use. Volume adds both, so always sum it with `fitness.ts:setVolumeKg`.
+- **First-visit guide** (`src/features/tour/`): slides, then a live tour that
+  points at `data-tour` attributes, then a second one on the first exercise.
+
+**When promoting:** set `GUIDE_RELEASED_AT` in `releaseNotes.ts` to the real
+release date. It decides who counts as a new user.
+
+### First-visit guide: retaking the screenshots
+
+`public/tour/*.webp` are 780×720 crops (390×360 at 2×) of the real app. Retake
+one when its screen changes noticeably. Use a local backend
+(`CONVEX_AGENT_MODE=anonymous npx convex dev`) and a made-up account, never real
+users' data.
+
+---
+
 ## Where we left off (2026-12-04)
 
 **Production (`main`) and `staging` are identical** as of PR #67, merged

@@ -41,6 +41,7 @@ export function assertRange(n: number, min: number, max: number, label: string):
 export const LIMITS = {
   weightKg: 1500, // beyond any world record
   reps: 500,
+  benchAngle: 90, // degrees; upright
   setsPerExercise: 30,
   exercisesPerWorkout: 30,
   // Every other user-owned table has a ceiling; workouts had none, which made
