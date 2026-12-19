@@ -11,11 +11,14 @@ describe('useCoverBlob', () => {
   // A blob: URL here means no photo in any saved image: the production CSP stops
   // the exporter fetching it. Nothing but this test would notice in dev.
   it('gives the exporter a data: URL', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(new Blob(['x'], { type: 'image/webp' })))))
+    // Not a real Response: that is Node's, and its Blob isn't one jsdom's FileReader
+    // accepts on every Node version.
+    const blob = new Blob(['x'], { type: 'image/webp' })
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, blob: () => Promise.resolve(blob) })))
     const { result } = renderHook(() => useCoverBlob(photo))
     expect(result.current).toEqual({ cover: null, loading: true, failed: false })
     await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(result.current.cover!.url).toMatch(/^data:/)
+    expect(result.current.cover!.url).toMatch(/^data:image\/webp/)
   })
 
   it('says so when the photo can’t be fetched', async () => {
