@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { domToBlob } from 'modern-screenshot'
 
+const REVOKE_AFTER_MS = 60_000
 const EXPORT_WIDTH = 1080 // 1080x1920 story or 1080x1080 square, see cardFormat.ts
 
 /**
@@ -49,6 +50,7 @@ export function cardToPng(node: HTMLElement, width = EXPORT_WIDTH): Promise<Blob
 export function useCardExport(fileName = 'swole-workout.png') {
   const frameRef = useRef<HTMLDivElement>(null)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   async function makePng(): Promise<Blob | null> {
     const node = frameRef.current
@@ -61,7 +63,9 @@ export function useCardExport(fileName = 'swole-workout.png') {
     a.href = url
     a.download = fileName
     a.click()
-    URL.revokeObjectURL(url)
+    // Some phones only start reading the file after click() returns; revoking
+    // straight away can leave them with an empty or broken one.
+    setTimeout(() => URL.revokeObjectURL(url), REVOKE_AFTER_MS)
   }
 
   async function shareFile(blob: Blob): Promise<boolean> {
@@ -69,19 +73,23 @@ export function useCardExport(fileName = 'swole-workout.png') {
     if (!navigator.canShare?.({ files: [file] })) return false
     try {
       await navigator.share({ files: [file] })
-    } catch {
-      // user closed the share sheet — not an error
+      return true
+    } catch (err) {
+      // Closing the sheet is a choice. Anything else (e.g. the tap "expired"
+      // while a slow phone drew the card) must not end in nothing happening.
+      return err instanceof DOMException && err.name === 'AbortError'
     }
-    return true
   }
 
   async function run(handle: (blob: Blob) => Promise<void>) {
     setBusy(true)
+    setError(null)
     try {
       const blob = await makePng()
       if (blob) await handle(blob)
     } catch (error) {
       console.error('Card export failed', error)
+      setError('Could not make that image. Please try again.')
     } finally {
       setBusy(false)
     }
@@ -98,5 +106,5 @@ export function useCardExport(fileName = 'swole-workout.png') {
       downloadBlob(blob)
     })
 
-  return { frameRef, busy, share, save }
+  return { frameRef, busy, error, share, save }
 }
