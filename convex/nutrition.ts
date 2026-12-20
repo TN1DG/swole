@@ -1,4 +1,4 @@
-import { v, ConvexError } from 'convex/values'
+import { v, ConvexError, type ObjectType } from 'convex/values'
 import { generateText, Output } from 'ai'
 import { z } from 'zod'
 import { getAuthUserId } from '@convex-dev/auth/server'
@@ -9,6 +9,7 @@ import {
   mutation,
   query,
   type MutationCtx,
+  type QueryCtx,
 } from './_generated/server'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
@@ -64,17 +65,34 @@ function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n))
 }
 
-async function assertUnderDailyCap(ctx: MutationCtx, ownerId: Id<'users'>, now: number) {
-  const { start, end } = todayRange(now)
-  const todaysCount = await ctx.db
+async function assertUnderDailyCap(
+  ctx: MutationCtx,
+  ownerId: Id<'users'>,
+  at: number,
+  adding = 1,
+) {
+  const { start, end } = todayRange(at)
+  const sameDay = await ctx.db
     .query('foodLogs')
     .withIndex('by_owner_loggedAt', (q) =>
       q.eq('ownerId', ownerId).gte('loggedAt', start).lt('loggedAt', end),
     )
-    .collect()
-  if (todaysCount.length >= LIMITS.foodLogsPerDay) {
-    throw new ConvexError("You've logged the max entries for today")
+    .take(LIMITS.foodLogsPerDay)
+  if (sameDay.length + adding > LIMITS.foodLogsPerDay) {
+    throw new ConvexError("You've logged the max entries for that day")
   }
+}
+
+// When an entry was eaten. Clients send this to fill in a day they missed; left
+// out, it's now. A day's slack each way covers time zones, and dinner copied
+// from yesterday before today's dinner time.
+function resolveLoggedAt(loggedAt: number | undefined, now: number): number {
+  if (loggedAt === undefined) return now
+  const earliest = now - (LIMITS.foodBackdateDays + 1) * DAY_MS
+  if (!Number.isFinite(loggedAt) || loggedAt < earliest || loggedAt > now + DAY_MS) {
+    throw new ConvexError(`You can only log the last ${LIMITS.foodBackdateDays} days`)
+  }
+  return loggedAt
 }
 
 // A food photo exists only to be read by the vision model — nothing in the app
@@ -270,113 +288,175 @@ export const markAnalysisFailed = internalMutation({
   },
 })
 
-// A hand-typed entry — no photo, complete immediately. At least one field is
-// required; any omitted macro is simply not counted toward today's totals.
+const manualFields = {
+  description: v.optional(v.string()),
+  calories: v.optional(v.number()),
+  proteinG: v.optional(v.number()),
+  carbsG: v.optional(v.number()),
+  fatG: v.optional(v.number()),
+  fiberG: v.optional(v.number()),
+}
+
+// At least one number is required; any omitted macro is simply not counted.
 // A calorie count isn't required: if it's omitted but a macro was given, it's
 // derived from the macros (4/4/9) so the day's calorie total stays honest
 // whatever the client sent.
+function cleanManualFields(args: ObjectType<typeof manualFields>) {
+  const grams = (n: number | undefined, label: string) =>
+    n === undefined ? undefined : assertRange(n, 0, LIMITS.macroGrams, label)
+  const proteinG = grams(args.proteinG, 'Protein')
+  const carbsG = grams(args.carbsG, 'Carbs')
+  const fatG = grams(args.fatG, 'Fat')
+  const fiberG = grams(args.fiberG, 'Fiber')
+  const hasMacro = proteinG !== undefined || carbsG !== undefined || fatG !== undefined
+  const rawCalories =
+    args.calories ??
+    (hasMacro ? caloriesFromMacros(proteinG ?? 0, carbsG ?? 0, fatG ?? 0) : undefined)
+  if (rawCalories === undefined && fiberG === undefined) {
+    throw new ConvexError('Enter at least one value')
+  }
+  return {
+    description: args.description?.trim().slice(0, LIMITS.foodDescriptionMaxLength) || undefined,
+    calories:
+      rawCalories === undefined
+        ? undefined
+        : assertRange(rawCalories, 0, LIMITS.calories, 'Calories'),
+    proteinG,
+    carbsG,
+    fatG,
+    fiberG,
+  }
+}
+
+// A hand-typed entry — no photo, complete immediately.
 export const logManualEntry = mutation({
-  args: {
-    description: v.optional(v.string()),
-    calories: v.optional(v.number()),
-    proteinG: v.optional(v.number()),
-    carbsG: v.optional(v.number()),
-    fatG: v.optional(v.number()),
-    fiberG: v.optional(v.number()),
-  },
-  handler: async (ctx, args) => {
+  args: { ...manualFields, loggedAt: v.optional(v.number()) },
+  handler: async (ctx, { loggedAt, ...args }) => {
     const userId = await requireWriter(ctx)
-
-    if (
-      args.calories === undefined &&
-      args.proteinG === undefined &&
-      args.carbsG === undefined &&
-      args.fatG === undefined &&
-      args.fiberG === undefined
-    ) {
-      throw new ConvexError('Enter at least one value')
-    }
-
-    const proteinG =
-      args.proteinG !== undefined
-        ? assertRange(args.proteinG, 0, LIMITS.macroGrams, 'Protein')
-        : undefined
-    const carbsG =
-      args.carbsG !== undefined
-        ? assertRange(args.carbsG, 0, LIMITS.macroGrams, 'Carbs')
-        : undefined
-    const fatG =
-      args.fatG !== undefined ? assertRange(args.fatG, 0, LIMITS.macroGrams, 'Fat') : undefined
-    const hasMacro = proteinG !== undefined || carbsG !== undefined || fatG !== undefined
-    const calories =
-      args.calories !== undefined
-        ? assertRange(args.calories, 0, LIMITS.calories, 'Calories')
-        : hasMacro
-          ? assertRange(
-              caloriesFromMacros(proteinG ?? 0, carbsG ?? 0, fatG ?? 0),
-              0,
-              LIMITS.calories,
-              'Calories',
-            )
-          : undefined
-
-    const now = Date.now()
-    await assertUnderDailyCap(ctx, userId, now)
-
-    await ctx.db.insert('foodLogs', {
+    const fields = cleanManualFields(args)
+    const at = resolveLoggedAt(loggedAt, Date.now())
+    await assertUnderDailyCap(ctx, userId, at)
+    return await ctx.db.insert('foodLogs', {
       ownerId: userId,
-      loggedAt: now,
+      loggedAt: at,
       source: 'manual',
       status: 'complete',
-      description: args.description?.trim()
-        ? args.description.trim().slice(0, LIMITS.foodDescriptionMaxLength)
-        : undefined,
-      calories,
-      proteinG,
-      carbsG,
-      fatG,
-      fiberG:
-        args.fiberG !== undefined
-          ? assertRange(args.fiberG, 0, LIMITS.macroGrams, 'Fiber')
-          : undefined,
+      ...fields,
     })
   },
 })
 
-// A food from the database, times a number of servings. The macros are
-// computed here from the database row, not taken from the client, so a
-// "database" entry can't carry made-up numbers.
+// A database food times a number of servings. The macros are computed here from
+// the database row, not taken from the client, so a "database" entry can't
+// carry made-up numbers.
+function servingFields(food: Doc<'foodDatabase'>, rawServings: number) {
+  const servings = assertRange(
+    rawServings,
+    LIMITS.foodServingsMin,
+    LIMITS.foodServingsMax,
+    'Servings',
+  )
+  const scale = (n: number) => Math.round(n * servings * 10) / 10
+  return {
+    calories: Math.round(food.calories * servings),
+    proteinG: scale(food.proteinG),
+    carbsG: scale(food.carbsG),
+    fatG: scale(food.fatG),
+    fiberG: scale(food.fiberG),
+    servings,
+  }
+}
+
 export const logFood = mutation({
-  args: { foodId: v.id('foodDatabase'), servings: v.number() },
+  args: {
+    foodId: v.id('foodDatabase'),
+    servings: v.number(),
+    loggedAt: v.optional(v.number()),
+  },
   handler: async (ctx, args) => {
     const userId = await requireWriter(ctx)
-    const servings = assertRange(
-      args.servings,
-      LIMITS.foodServingsMin,
-      LIMITS.foodServingsMax,
-      'Servings',
-    )
     const food = await ctx.db.get(args.foodId)
     if (!food) throw new ConvexError('Food not found')
-
-    const now = Date.now()
-    await assertUnderDailyCap(ctx, userId, now)
-
-    const scale = (n: number) => Math.round(n * servings * 10) / 10
-    await ctx.db.insert('foodLogs', {
+    const fields = servingFields(food, args.servings)
+    const at = resolveLoggedAt(args.loggedAt, Date.now())
+    await assertUnderDailyCap(ctx, userId, at)
+    return await ctx.db.insert('foodLogs', {
       ownerId: userId,
-      loggedAt: now,
+      loggedAt: at,
       source: 'manual',
       status: 'complete',
       description: food.name,
-      calories: Math.round(food.calories * servings),
-      proteinG: scale(food.proteinG),
-      carbsG: scale(food.carbsG),
-      fatG: scale(food.fatG),
-      fiberG: scale(food.fiberG),
       foodId: food._id,
-      servings,
+      ...fields,
     })
+  },
+})
+
+/** Logs copies of the caller's own past entries: a usual, or a previous day's. */
+export const logAgain = mutation({
+  args: {
+    entries: v.array(v.object({ foodLogId: v.id('foodLogs'), loggedAt: v.optional(v.number()) })),
+  },
+  handler: async (ctx, args) => {
+    const userId = await requireWriter(ctx)
+    if (args.entries.length === 0 || args.entries.length > LIMITS.foodLogsPerDay) {
+      throw new ConvexError('Choose something to add')
+    }
+    const now = Date.now()
+    const copies = await Promise.all(
+      args.entries.map(async ({ foodLogId, loggedAt }) => {
+        const entry = await ctx.db.get(foodLogId)
+        if (!entry || entry.ownerId !== userId || entry.status !== 'complete') {
+          throw new ConvexError('Entry not found')
+        }
+        return { entry, at: resolveLoggedAt(loggedAt, now) }
+      }),
+    )
+    const perDay = new Map<number, number>()
+    for (const { at } of copies) {
+      const day = utcDayIndex(at)
+      perDay.set(day, (perDay.get(day) ?? 0) + 1)
+    }
+    for (const [day, adding] of perDay) {
+      await assertUnderDailyCap(ctx, userId, day * DAY_MS, adding)
+    }
+
+    const ids: Id<'foodLogs'>[] = []
+    for (const { entry, at } of copies) {
+      const { _id, _creationTime, photoStorageId: _photo, ...fields } = entry
+      ids.push(await ctx.db.insert('foodLogs', { ...fields, loggedAt: at }))
+    }
+    return ids
+  },
+})
+
+async function getOwnedEntry(ctx: MutationCtx, foodLogId: Id<'foodLogs'>) {
+  const userId = await requireWriter(ctx)
+  const entry = await ctx.db.get(foodLogId)
+  if (!entry || entry.ownerId !== userId) throw new ConvexError('Entry not found')
+  return entry
+}
+
+/** Corrects how much of a database food was eaten. */
+export const updateServings = mutation({
+  args: { foodLogId: v.id('foodLogs'), servings: v.number() },
+  handler: async (ctx, args) => {
+    const entry = await getOwnedEntry(ctx, args.foodLogId)
+    const food = entry.foodId && (await ctx.db.get(entry.foodId))
+    if (!food) throw new ConvexError('Food not found')
+    await ctx.db.patch(entry._id, servingFields(food, args.servings))
+  },
+})
+
+/** Rewrites a hand-typed (or photo-estimated) entry. Anything omitted is cleared. */
+export const updateManualEntry = mutation({
+  args: { foodLogId: v.id('foodLogs'), ...manualFields },
+  handler: async (ctx, { foodLogId, ...args }) => {
+    const entry = await getOwnedEntry(ctx, foodLogId)
+    if (entry.foodId || entry.status !== 'complete') {
+      throw new ConvexError('That entry can only change its servings')
+    }
+    await ctx.db.patch(entry._id, cleanManualFields(args))
   },
 })
 
@@ -393,49 +473,160 @@ export const deleteEntry = mutation({
   },
 })
 
-// Today's entries (UTC, same bucketing as fitness.ts training-day math) plus
-// their sums — what the Caloric Consistency page renders as "today so far".
+function sumEntries(entries: Doc<'foodLogs'>[]) {
+  return entries.reduce(
+    (sum, e) => ({
+      calories: sum.calories + (e.calories ?? 0),
+      proteinG: sum.proteinG + (e.proteinG ?? 0),
+      carbsG: sum.carbsG + (e.carbsG ?? 0),
+      fatG: sum.fatG + (e.fatG ?? 0),
+      fiberG: sum.fiberG + (e.fiberG ?? 0),
+    }),
+    { ...EMPTY_TOTALS },
+  )
+}
+
+async function entriesBetween(
+  ctx: QueryCtx,
+  ownerId: Id<'users'>,
+  start: number,
+  end: number,
+) {
+  // Newest first. Local days can overlap two UTC ones, each with its own cap.
+  const entries = await ctx.db
+    .query('foodLogs')
+    .withIndex('by_owner_loggedAt', (q) =>
+      q.eq('ownerId', ownerId).gte('loggedAt', start).lt('loggedAt', end),
+    )
+    .order('desc')
+    .take(LIMITS.foodLogsPerDay * 2)
+  return {
+    entries: entries.map((e) => ({
+      _id: e._id,
+      loggedAt: e.loggedAt,
+      source: e.source,
+      status: e.status,
+      description: e.description ?? null,
+      calories: e.calories ?? null,
+      proteinG: e.proteinG ?? null,
+      carbsG: e.carbsG ?? null,
+      fatG: e.fatG ?? null,
+      fiberG: e.fiberG ?? null,
+      foodId: e.foodId ?? null,
+      servings: e.servings ?? null,
+    })),
+    totals: sumEntries(entries),
+  }
+}
+
+// A local day is 23 to 25 hours long, depending on clock changes.
+const MAX_DAY_MS = 25 * 60 * 60 * 1000
+
+/** One day's entries and totals. The client says when its local day starts and ends. */
+export const getDay = query({
+  args: { start: v.number(), end: v.number() },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx)
+    if (userId === null || !(args.end - args.start <= MAX_DAY_MS)) {
+      return { entries: [], totals: EMPTY_TOTALS }
+    }
+    return await entriesBetween(ctx, userId, args.start, args.end)
+  },
+})
+
+/**
+ * Totals for consecutive local days, given each one's start plus the end of the
+ * last. `logged` is false for a day with nothing on it, which is a gap in the
+ * diary and not a day of eating nothing: never average those in as zero.
+ */
+export const getWeek = query({
+  args: { boundaries: v.array(v.number()) },
+  handler: async (ctx, { boundaries }) => {
+    const userId = await getAuthUserId(ctx)
+    const first = boundaries[0]
+    const last = boundaries[boundaries.length - 1]
+    if (userId === null || first === undefined || last === undefined) return []
+    if (boundaries.length > 8 || !(last - first <= 7 * MAX_DAY_MS)) return []
+
+    const entries = await ctx.db
+      .query('foodLogs')
+      .withIndex('by_owner_loggedAt', (q) =>
+        q.eq('ownerId', userId).gte('loggedAt', first).lt('loggedAt', last),
+      )
+      .take(LIMITS.foodLogsPerDay * 8)
+    return boundaries.slice(0, -1).map((start, i) => {
+      const end = boundaries[i + 1]!
+      const onDay = entries.filter(
+        (e) => e.status === 'complete' && e.loggedAt >= start && e.loggedAt < end,
+      )
+      return { start, logged: onDay.length > 0, ...sumEntries(onDay) }
+    })
+  },
+})
+
+const USUALS_DAYS = 30
+const USUALS_SCAN_LIMIT = 500
+const USUALS_LIMIT = 40
+const NEARBY_MS = 2 * 60 * 60 * 1000
+
+/**
+ * Foods the caller has logged in the last month, likeliest first, each with the
+ * amount they had last time. More often and more recent both count, and so does
+ * having eaten it around this time of day.
+ *
+ * `now` is an argument because queries mustn't read the clock; the client rounds
+ * it so the result stays cached.
+ */
+export const usuals = query({
+  args: { now: v.number() },
+  handler: async (ctx, { now }) => {
+    const userId = await getAuthUserId(ctx)
+    if (userId === null) return []
+    const recent = await ctx.db
+      .query('foodLogs')
+      .withIndex('by_owner_loggedAt', (q) =>
+        q.eq('ownerId', userId).gte('loggedAt', now - USUALS_DAYS * DAY_MS),
+      )
+      .order('desc')
+      .take(USUALS_SCAN_LIMIT)
+
+    const byFood = new Map<string, { latest: Doc<'foodLogs'>; score: number }>()
+    for (const entry of recent) {
+      if (entry.status !== 'complete' || !entry.description) continue
+      const key = entry.foodId ?? entry.description.toLowerCase()
+      const age = Math.max(0, now - entry.loggedAt)
+      // Distance between two times of day, which needs no time zone.
+      const apart = age % DAY_MS
+      const nearby = Math.min(apart, DAY_MS - apart) <= NEARBY_MS
+      const weight = (1 - age / (2 * USUALS_DAYS * DAY_MS)) * (nearby ? 3 : 1)
+      const seen = byFood.get(key)
+      if (seen) seen.score += weight
+      else byFood.set(key, { latest: entry, score: weight })
+    }
+    return [...byFood.values()]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, USUALS_LIMIT)
+      .map(({ latest }) => ({
+        foodLogId: latest._id,
+        foodId: latest.foodId ?? null,
+        description: latest.description!,
+        servings: latest.servings ?? null,
+        calories: latest.calories ?? 0,
+        proteinG: latest.proteinG ?? 0,
+        carbsG: latest.carbsG ?? 0,
+        fatG: latest.fatG ?? 0,
+      }))
+  },
+})
+
+// Superseded by getDay, whose days are local rather than UTC. Kept for installed
+// copies of the app that haven't updated yet.
 export const getToday = query({
   args: {},
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx)
     if (userId === null) return { entries: [], totals: EMPTY_TOTALS }
-
     const { start, end } = todayRange(Date.now())
-    const entries = await ctx.db
-      .query('foodLogs')
-      .withIndex('by_owner_loggedAt', (q) =>
-        q.eq('ownerId', userId).gte('loggedAt', start).lt('loggedAt', end),
-      )
-      .collect()
-    entries.sort((a, b) => b.loggedAt - a.loggedAt) // newest first
-
-    const totals = entries.reduce(
-      (sum, e) => ({
-        calories: sum.calories + (e.calories ?? 0),
-        proteinG: sum.proteinG + (e.proteinG ?? 0),
-        carbsG: sum.carbsG + (e.carbsG ?? 0),
-        fatG: sum.fatG + (e.fatG ?? 0),
-        fiberG: sum.fiberG + (e.fiberG ?? 0),
-      }),
-      { ...EMPTY_TOTALS },
-    )
-
-    return {
-      entries: entries.map((e) => ({
-        _id: e._id,
-        loggedAt: e.loggedAt,
-        source: e.source,
-        status: e.status,
-        description: e.description ?? null,
-        calories: e.calories ?? null,
-        proteinG: e.proteinG ?? null,
-        carbsG: e.carbsG ?? null,
-        fatG: e.fatG ?? null,
-        fiberG: e.fiberG ?? null,
-        servings: e.servings ?? null,
-      })),
-      totals,
-    }
+    return await entriesBetween(ctx, userId, start, end)
   },
 })

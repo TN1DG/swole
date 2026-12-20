@@ -24,7 +24,7 @@ export const SLIDES: Slide[] = [
       'Tap a set’s number to mark it W for warm-up, again for F, to failure',
       'L/R Unilateral counts each arm or leg separately',
       'Incline exercises have a bench angle',
-      'Comment saves a private note to your Workout Journal',
+      'Comment leaves a private note, shown next time you do that exercise',
     ],
   },
   {
@@ -56,7 +56,7 @@ export const SLIDES: Slide[] = [
     title: 'Eat for your goal',
     body: 'The goal you just picked sets your daily calories, protein, carbs and fat.',
     steps: [
-      'Nutrition: search for a food, or type one in yourself',
+      'Nutrition: search for a food, then add it again in one tap',
       'Watch the day fill up against your target',
       'Change your goal or your numbers whenever you like',
     ],
