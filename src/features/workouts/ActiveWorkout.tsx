@@ -9,6 +9,7 @@ import { LIMITS } from '../../../convex/validation'
 import { useWeightUnit } from '../../lib/useWeightUnit'
 import { ExerciseDetail } from '../exercises/ExerciseDetail'
 import { BenchAngle } from './BenchAngle'
+import { CommentReminder } from './CommentReminder'
 import { ExerciseComment } from './ExerciseComment'
 import { ExercisePhoto } from './ExercisePhoto'
 import { isIncline } from './setDisplay'
@@ -46,6 +47,7 @@ export function ActiveWorkout({ workout, onFinished }: Props) {
 
   const prs = useQuery(api.prs.listMine)
   const comments = useQuery(api.journal.forWorkout, { workoutId: workout._id })
+  const reminders = useQuery(api.journal.remindersFor, { workoutId: workout._id })
   // exerciseId -> record, for O(1) lookups in set rows.
   const recordByExercise = useMemo(
     () => new Map((prs ?? []).map((r) => [r.exerciseId, r])),
@@ -160,6 +162,7 @@ export function ActiveWorkout({ workout, onFinished }: Props) {
             comment={
               comments && (comments.find((c) => c.workoutExerciseId === entry.workoutExerciseId)?.text ?? '')
             }
+            reminder={reminders?.find((r) => r.exerciseId === entry.exercise._id)}
             onSaveError={reportSaveError}
             onSetCompleted={startRest}
             isFirst={i === 0}
@@ -251,6 +254,7 @@ function ExerciseCard({
   entry,
   record,
   comment,
+  reminder,
   onSaveError,
   onSetCompleted,
   isFirst,
@@ -259,6 +263,7 @@ function ExerciseCard({
   entry: ActiveWorkoutData['exercises'][number]
   record: { bestWeightKg: number; bestWeightReps: number; bestEst1rm: number } | undefined
   comment: string | undefined
+  reminder: { text: string; startedAt: number } | undefined
   onSaveError: () => void
   onSetCompleted: () => void
   isFirst: boolean
@@ -376,6 +381,10 @@ function ExerciseCard({
           <CloseIcon />
         </IconButton>
       </Box>
+
+      {reminder && (
+        <CommentReminder name={entry.exercise.name} text={reminder.text} startedAt={reminder.startedAt} />
+      )}
 
       {/* Per-exercise extras */}
       <Box data-tour="exercise-options" sx={{ mt: 1, display: 'flex', gap: 0.5 }}>

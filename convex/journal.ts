@@ -97,6 +97,63 @@ export const forWorkout = query({
   },
 })
 
+// Same reach as routines.lastPerformance, so the query stays bounded.
+const REMINDER_SCAN_LIMIT = 50
+
+/**
+ * What the caller wrote about each exercise in this live workout the last time
+ * it came up, so advice to yourself reaches the session it was meant for.
+ *
+ * Only the last time: once you've trained the exercise again without commenting,
+ * an older "go heavier" no longer applies. A session that skipped the exercise
+ * counts only if it was commented on.
+ */
+export const remindersFor = query({
+  args: { workoutId: v.id('workouts') },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx)
+    const current = await ctx.db.get(args.workoutId)
+    if (userId === null || current?.ownerId !== userId || current.endedAt !== undefined) return []
+
+    const exercisesIn = (workoutId: Id<'workouts'>) =>
+      ctx.db
+        .query('workoutExercises')
+        .withIndex('by_workout', (q) => q.eq('workoutId', workoutId))
+        .take(LIMITS.exercisesPerWorkout)
+
+    const unresolved = new Set((await exercisesIn(current._id)).map((we) => we.exerciseId))
+    const reminders: { exerciseId: Id<'exercises'>; text: string; startedAt: number }[] = []
+    if (unresolved.size === 0) return reminders
+
+    const past = await ctx.db
+      .query('workouts')
+      .withIndex('by_owner_startedAt', (q) => q.eq('ownerId', userId).lt('startedAt', current.startedAt))
+      .order('desc')
+      .take(REMINDER_SCAN_LIMIT)
+    for (const workout of past) {
+      const [comments, trained] = await Promise.all([
+        ctx.db
+          .query('journalEntries')
+          .withIndex('by_workoutId', (q) => q.eq('workoutId', workout._id))
+          .take(100),
+        exercisesIn(workout._id),
+      ])
+      for (const exerciseId of [...unresolved]) {
+        // More than one if the exercise was in that workout twice.
+        const texts = comments.filter((c) => c.exerciseId === exerciseId).map((c) => c.text)
+        if (texts.length > 0) {
+          reminders.push({ exerciseId, text: texts.join('\n'), startedAt: workout.startedAt })
+        } else if (!trained.some((we) => we.exerciseId === exerciseId)) {
+          continue
+        }
+        unresolved.delete(exerciseId)
+      }
+      if (unresolved.size === 0) break
+    }
+    return reminders
+  },
+})
+
 export const listMine = query({
   args: { paginationOpts: paginationOptsValidator },
   handler: async (ctx, args) => {

@@ -51,8 +51,8 @@ export function ExerciseComment({
       maxRows={5}
       fullWidth
       size="small"
-      placeholder="How did it feel?"
-      helperText="Only you can see this. It's saved to your Workout Journal."
+      placeholder="How did it feel? Anything to try next time?"
+      helperText="Only you can see this. You'll be reminded next time you do this exercise."
       sx={{ mt: 1 }}
       slotProps={{ htmlInput: { 'aria-label': `Comment on ${name}`, maxLength: LIMITS.noteLength } }}
     />
