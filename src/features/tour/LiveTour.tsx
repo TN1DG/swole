@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Box, Button, Modal, Typography } from '@mui/material'
+import { corner } from '../../theme/tokens'
 
 export type TourStep = { target: string; title: string; body: string }
 
@@ -65,7 +66,7 @@ export function LiveTour({ steps, onDone }: { steps: TourStep[]; onDone: () => v
           aria-hidden
           sx={{
             position: 'fixed',
-            borderRadius: '12px',
+            borderRadius: corner(12),
             border: '2px solid',
             borderColor: 'primary.main',
             // Darkens everything except the target.
@@ -89,7 +90,7 @@ export function LiveTour({ steps, onDone }: { steps: TourStep[]; onDone: () => v
             mx: 'auto',
             maxWidth: '26rem',
             p: 2,
-            borderRadius: '16px',
+            borderRadius: corner(16),
             border: '1px solid',
             borderColor: 'divider',
             bgcolor: 'background.paper',

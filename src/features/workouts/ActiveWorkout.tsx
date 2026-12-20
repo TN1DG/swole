@@ -20,6 +20,7 @@ import { GlassTile } from '../../components/GlassTile'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { NowPlayingCard } from '../spotify/NowPlayingCard'
 import { ChatIcon, CheckIcon, ChevronDownIcon, ChevronUpIcon, CloseIcon, TrophyIcon } from '../../components/icons'
+import { corner } from '../../theme/tokens'
 
 // The exact shape getActive returns, minus null — TypeScript derives it
 // from the backend function, so the two can never drift apart.
@@ -111,10 +112,10 @@ export function ActiveWorkout({ workout, onFinished }: Props) {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            borderRadius: '12px',
-            border: '1px solid rgb(248 113 113 / 0.4)',
-            bgcolor: 'rgb(248 113 113 / 0.1)',
-            color: 'rgb(252 165 165)',
+            borderRadius: corner(12),
+            border: '1px solid rgb(var(--color-error-rgb) / 0.4)',
+            bgcolor: 'rgb(var(--color-error-rgb) / 0.1)',
+            color: 'error.main',
             px: 1.5,
             py: 1,
             fontSize: '0.875rem',
@@ -143,7 +144,7 @@ export function ActiveWorkout({ workout, onFinished }: Props) {
           disabled={finishing}
           data-tour="finish-workout"
           onClick={handleFinish}
-          sx={{ bgcolor: 'success.main', color: '#000', '&:hover': { bgcolor: 'success.main' } }}
+          sx={{ bgcolor: 'success.main', color: 'success.contrastText', '&:hover': { bgcolor: 'success.main' } }}
         >
           Finish
         </Button>
@@ -508,7 +509,7 @@ function OptionButton({
       sx={{
         flex: '0 1 50%',
         minHeight: 36,
-        borderRadius: '8px',
+        borderRadius: corner(8),
         fontSize: '0.8125rem',
         fontWeight: 600,
         whiteSpace: 'nowrap',
@@ -643,9 +644,9 @@ function SetRow({
         gridTemplateColumns: unilateral ? UNILATERAL_ROW_COLUMNS : SET_ROW_COLUMNS,
         alignItems: 'center',
         gap: SET_ROW_GAP,
-        borderRadius: '8px',
+        borderRadius: corner(8),
         py: 0.25,
-        bgcolor: set.completed ? 'rgb(122 154 82 / 0.1)' : 'transparent',
+        bgcolor: set.completed ? 'rgb(var(--color-success-rgb) / 0.1)' : 'transparent',
       }}
     >
       {/* Set number badge; tap to cycle normal → warm-up → to failure. The
@@ -659,7 +660,7 @@ function SetRow({
         aria-label={`Set ${set.setNumber}: ${BADGE_TITLE[setKind(set)]}`}
         sx={{
           justifySelf: 'center',
-          borderRadius: '6px',
+          borderRadius: corner(6),
           // 0.25 rather than 1 — with the trophy appended, "12 🏆" overflowed
           // this 2.5rem column and spilled over the weight field beside it.
           px: 0.25,
@@ -739,12 +740,12 @@ function SetRow({
         aria-label={set.completed ? 'Mark not done' : 'Mark done'}
         sx={{
           justifySelf: 'center',
-          borderRadius: '8px',
+          borderRadius: corner(8),
           px: 1.5,
           py: 0.75,
           fontWeight: 'bold',
           bgcolor: set.completed ? 'success.main' : 'transparent',
-          color: set.completed ? '#000' : 'text.secondary',
+          color: set.completed ? 'success.contrastText' : 'text.secondary',
           border: set.completed ? 'none' : '1px solid',
           borderColor: 'divider',
         }}
@@ -799,7 +800,7 @@ function SetRow({
             onClick={() => nudge(field, delta)}
             sx={{
               minHeight: 40,
-              borderRadius: '8px',
+              borderRadius: corner(8),
               bgcolor: 'surface2.main',
               color: 'text.secondary',
               fontSize: '0.8125rem',

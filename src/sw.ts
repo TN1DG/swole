@@ -55,6 +55,22 @@ registerRoute(
   }),
 )
 
+// ---------- fonts ----------
+
+// Only the fonts a theme uses, kept from the first time it's shown so the theme
+// still looks right offline. Left out of the precache because most people use none.
+// File names carry a hash of their content, so a copy is never out of date.
+registerRoute(
+  ({ request, sameOrigin }) => sameOrigin && request.destination === 'font',
+  new CacheFirst({
+    cacheName: 'fonts',
+    plugins: [
+      new CacheableResponsePlugin({ statuses: [200] }),
+      new ExpirationPlugin({ maxEntries: 12, purgeOnQuotaError: true }),
+    ],
+  }),
+)
+
 // ---------- push ----------
 
 self.addEventListener('push', (event) => {

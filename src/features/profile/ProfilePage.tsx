@@ -16,7 +16,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Avatar } from '../../components/Avatar'
 import { SwoleCoin } from '../../components/SwoleCoin'
 import { AvatarUploadDialog } from './AvatarUploadDialog'
-import { ThemePicker } from './ThemePicker'
+import { AppearanceCard } from '../appearance/AppearanceCard'
 import { PushSettingsCard } from '../notifications/PushSettingsCard'
 import { TrainingAlertsCard } from '../notifications/TrainingAlertsCard'
 import { SpotifyCard } from '../spotify/SpotifyCard'
@@ -28,6 +28,7 @@ import { CURRENT_RELEASE } from '../releases/releaseNotes'
 import { TIER_LABELS } from '../../lib/tierLabels'
 import { LIMITS } from '../../../convex/validation'
 import { LoadingPage } from '../../components/LoadingRows'
+import { corner } from '../../theme/tokens'
 
 export function ProfilePage() {
   const profile = useQuery(api.profiles.getMine)
@@ -309,7 +310,7 @@ export function ProfilePage() {
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 1,
-          borderRadius: '12px',
+          borderRadius: corner(12),
           cursor: 'pointer',
         }}
       >
@@ -325,7 +326,7 @@ export function ProfilePage() {
           sx={{ flexShrink: 0 }}
         />
       </GlassCard>
-      <ThemePicker />
+      <AppearanceCard />
       <PushSettingsCard />
       <TrainingAlertsCard />
       <SpotifyCard />
@@ -415,7 +416,7 @@ export function ProfilePage() {
         Sign out
       </Button>
 
-      <GlassCard sx={{ mt: 4, borderColor: 'rgb(248 113 113 / 0.3)' }}>
+      <GlassCard sx={{ mt: 4, borderColor: 'rgb(var(--color-error-rgb) / 0.3)' }}>
         <Typography color="error" sx={{ fontWeight: 600 }}>
           Danger zone
         </Typography>

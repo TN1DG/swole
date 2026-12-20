@@ -54,6 +54,7 @@ import type * as seedData from "../seedData.js";
 import type * as spotify from "../spotify.js";
 import type * as spotifyApi from "../spotifyApi.js";
 import type * as themePresets from "../themePresets.js";
+import type * as themeValidators from "../themeValidators.js";
 import type * as trainingAlerts from "../trainingAlerts.js";
 import type * as turnstile from "../turnstile.js";
 import type * as validation from "../validation.js";
@@ -114,6 +115,7 @@ declare const fullApi: ApiFromModules<{
   spotify: typeof spotify;
   spotifyApi: typeof spotifyApi;
   themePresets: typeof themePresets;
+  themeValidators: typeof themeValidators;
   trainingAlerts: typeof trainingAlerts;
   turnstile: typeof turnstile;
   validation: typeof validation;

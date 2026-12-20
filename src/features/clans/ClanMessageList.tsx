@@ -9,6 +9,7 @@ import { MessageBubble } from '../friends/MessageBubble'
 import type { PendingMessage } from '../friends/useMessageQueue'
 import { countUnseen, layoutThread, timeLabel } from '../friends/threadLayout'
 import { ArrowDownIcon, CheckIcon, GymIcon, TrophyIcon } from '../../components/icons'
+import { tokens } from '../../theme/tokens'
 
 type Entry = NonNullable<FunctionReturnType<typeof api.clanChat.getThread>>['entries'][number]
 type PingEntry = Extract<Entry, { type: 'ping' }>
@@ -221,7 +222,7 @@ export function ClanMessageList({
           variant="contained"
           size="small"
           onClick={() => scroller.current?.scrollTo({ top: 0 })}
-          sx={{ position: 'absolute', bottom: 12, left: '50%', transform: 'translateX(-50%)', borderRadius: '999px' }}
+          sx={{ position: 'absolute', bottom: 12, left: '50%', transform: 'translateX(-50%)', borderRadius: tokens.pill }}
         >
           <ArrowDownIcon />&nbsp;{unseenCount === 1 ? 'New message' : `${unseenCount} new messages`}
         </Button>

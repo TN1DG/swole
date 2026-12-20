@@ -12,6 +12,7 @@ import {
 import { api } from '../../../convex/_generated/api'
 import { formatShortDate } from '../../lib/dates'
 import { CURRENT_RELEASE, shouldShowRelease, type Release } from './releaseNotes'
+import { corner } from '../../theme/tokens'
 
 /**
  * The popup itself. Presentational and fully controlled, so the same
@@ -37,7 +38,7 @@ export function WhatsNewDialog({
       // change list scrolls between them — on a short phone screen the
       // alternative is a dialog whose dismiss button is off-screen.
       scroll="paper"
-      slotProps={{ paper: { sx: { borderRadius: '16px' } } }}
+      slotProps={{ paper: { sx: { borderRadius: corner(16) } } }}
     >
       <DialogTitle sx={{ pb: 0.5, fontWeight: 700 }}>
         What&rsquo;s new

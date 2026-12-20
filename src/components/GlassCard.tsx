@@ -1,5 +1,5 @@
 import { Paper, type PaperProps } from '@mui/material'
-import { tokens } from '../theme/tokens'
+import { corner, tokens } from '../theme/tokens'
 
 // Tier A: a floating panel — modals, once-per-screen cards. Blurred, so
 // reserve this for elements that never repeat many times on one screen
@@ -12,11 +12,11 @@ export function GlassCard({ sx, ...props }: PaperProps) {
       elevation={0}
       sx={{
         backgroundColor: tokens.surfaceGlass,
-        backdropFilter: 'blur(20px) saturate(140%)',
-        WebkitBackdropFilter: 'blur(20px) saturate(140%)',
-        border: `1px solid ${tokens.borderGlass}`,
-        boxShadow: '0 8px 24px -12px rgb(0 0 0 / 0.55), inset 0 1px 0 0 rgb(255 247 240 / 0.05)',
-        borderRadius: '16px',
+        backdropFilter: 'var(--card-filter)',
+        WebkitBackdropFilter: 'var(--card-filter)',
+        border: tokens.cardBorder,
+        boxShadow: 'var(--card-shadow)',
+        borderRadius: corner(16),
         p: 2,
         ...sx,
       }}

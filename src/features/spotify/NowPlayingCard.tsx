@@ -5,6 +5,7 @@ import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
 import { GlassTile } from '../../components/GlassTile'
 import { isFreshNowPlaying } from './freshness'
+import { corner } from '../../theme/tokens'
 
 const CONTEXT_LABELS: Record<string, string> = {
   playlist: 'Open playlist',
@@ -33,7 +34,7 @@ export function NowPlayingCard({ userId, isSelf = false }: { userId: Id<'users'>
           component="img"
           src={playing.albumArtUrl}
           alt=""
-          sx={{ width: 64, height: 64, borderRadius: '8px', flexShrink: 0, objectFit: 'cover' }}
+          sx={{ width: 64, height: 64, borderRadius: corner(8), flexShrink: 0, objectFit: 'cover' }}
         />
       )}
       <Box sx={{ minWidth: 0, flex: 1 }}>

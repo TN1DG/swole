@@ -1,6 +1,7 @@
 import { defineSchema, defineTable } from 'convex/server'
 import { v } from 'convex/values'
 import { authTables } from '@convex-dev/auth/server'
+import { customThemeValidator } from './themeValidators'
 
 // The whole database is described here. Convex generates TypeScript types
 // from this file, so queries/mutations and even the React components know
@@ -105,7 +106,13 @@ export default defineSchema({
     // One of convex/themePresets.ts. A plain string rather than a union so that
     // adding a preset never needs a schema change; setThemePreset validates it,
     // and the client falls back to the default for anything it doesn't know.
+    // 'custom' means customTheme below.
     themePreset: v.optional(v.string()),
+    // Set while the app follows the phone's light/dark setting: the theme for
+    // whichever of the two themePreset isn't. Absent means always themePreset.
+    themeOther: v.optional(v.string()),
+    // The user's own theme. Kept when they pick a preset, so they can go back to it.
+    customTheme: v.optional(customThemeValidator),
     // Chat notifications say who but not what, for a more private lock screen.
     pushHideMessageText: v.optional(v.boolean()),
     // Training alerts (convex/trainingAlerts.ts). Absent means on.
