@@ -1,6 +1,6 @@
 import type { CSSObject } from '@mui/material/styles'
-import { hexToRgbChannels, readableAccent, type ThemePreset } from './presets'
-import { fixedTokens } from './tokens'
+import { cssVarsFor } from './cssVars'
+import { themeMode, type AppTheme } from './presets'
 
 // Re-published as plain CSS custom properties for consumers that can't read
 // the MUI theme via React context: ProgressChart.tsx/ProgressRing.tsx/
@@ -9,7 +9,7 @@ import { fixedTokens } from './tokens'
 // FriendTrophyCard), which snapshots real computed CSS, and for tokens.ts, whose
 // values are references to these. Same literal values as the MUI theme
 // (src/theme/index.ts), both built from the active preset.
-export const buildGlobalStyles = (preset: ThemePreset): CSSObject => ({
+export const buildGlobalStyles = (theme: AppTheme): CSSObject => ({
   ':root': {
     // Horizontal page gutter. A plain 1rem on most phones, but widened to
     // clear the notch/rounded corner when a landscape iPhone reports a
@@ -18,23 +18,7 @@ export const buildGlobalStyles = (preset: ThemePreset): CSSObject => ({
     // shared value rather than a hardcoded 16px in each place.
     '--app-gutter-left': 'max(1rem, env(safe-area-inset-left))',
     '--app-gutter-right': 'max(1rem, env(safe-area-inset-right))',
-    '--color-bg': preset.bg,
-    '--color-surface': preset.surface,
-    '--color-surface-2': preset.surface2,
-    '--color-border': preset.border,
-    '--color-text': preset.text,
-    '--color-muted': preset.muted,
-    '--color-accent': preset.accent,
-    '--color-accent-text': readableAccent(preset),
-    '--color-accent-fg': preset.accentFg,
-    '--color-success': fixedTokens.success,
-    '--color-pr': fixedTokens.pr,
-    '--color-error': fixedTokens.error,
-    // Bare channels, for translucent uses: rgb(var(--color-accent-rgb) / 0.4).
-    '--color-surface-rgb': hexToRgbChannels(preset.surface),
-    '--color-surface-2-rgb': hexToRgbChannels(preset.surface2),
-    '--color-border-rgb': hexToRgbChannels(preset.border),
-    '--color-accent-rgb': hexToRgbChannels(preset.accent),
+    ...cssVarsFor(theme),
   },
   'html, body, #root': {
     minHeight: '100svh',
@@ -50,7 +34,7 @@ export const buildGlobalStyles = (preset: ThemePreset): CSSObject => ({
     // boundary; the matching bg color is a last-resort fallback for any
     // sliver still visible through Safari's own chrome during that bounce.
     overscrollBehavior: 'none',
-    backgroundColor: preset.bg,
+    backgroundColor: theme.bg,
   },
   'html.app-shell, html.app-shell body': {
     overflow: 'hidden',
@@ -95,22 +79,14 @@ export const buildGlobalStyles = (preset: ThemePreset): CSSObject => ({
     // the native highlight is pure double-up.
     WebkitTapHighlightColor: 'transparent',
   },
-  // "Abyss" depth: soft rust glow blobs behind everything, using only the
-  // existing accent/pr tones. Gradients with transparent stops are cheap (no
-  // blur() filter needed) — this is what GlassCard's backdrop-filter
-  // actually has to pick up and blur; without it there's nothing behind the
-  // glass to see.
+  // What's behind everything: a soft glow, ruled lines, or nothing.
   'body::before': {
     content: '""',
     position: 'fixed',
     inset: 0,
     zIndex: 0,
     pointerEvents: 'none',
-    background: [
-      'radial-gradient(ellipse 60% 40% at 20% -10%, rgb(var(--color-accent-rgb) / 0.16), transparent 60%)',
-      'radial-gradient(ellipse 50% 35% at 100% 110%, rgb(var(--color-accent-rgb) / 0.1), transparent 60%)',
-      'radial-gradient(ellipse 40% 30% at 90% 20%, rgb(217 164 65 / 0.06), transparent 65%)',
-    ].join(', '),
+    background: 'var(--backdrop-image)',
   },
   // Faint oxidized-metal grain on top of the glow; subliminal texture, not
   // noise you consciously notice. Both sit behind #root so neither blocks
@@ -121,7 +97,7 @@ export const buildGlobalStyles = (preset: ThemePreset): CSSObject => ({
     inset: 0,
     zIndex: 0,
     pointerEvents: 'none',
-    opacity: 0.05,
+    opacity: 'var(--grain-opacity)',
     mixBlendMode: 'overlay',
     backgroundImage:
       'url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\'><filter id=\'n\'><feTurbulence type=\'fractalNoise\' baseFrequency=\'0.85\' numOctaves=\'2\' stitchTiles=\'stitch\'/></filter><rect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\'/></svg>")',
@@ -130,4 +106,23 @@ export const buildGlobalStyles = (preset: ThemePreset): CSSObject => ({
     position: 'relative',
     zIndex: 1,
   },
+  // An installed iPhone app always gets white clock and battery text (the
+  // black-translucent status bar in index.html), which a light theme would hide.
+  // So light themes put a dark strip behind it. Touch-callout is iOS only.
+  ...(themeMode(theme) === 'light' && {
+    '@supports (-webkit-touch-callout: none)': {
+      '@media (display-mode: standalone)': {
+        'html::before': {
+          content: '""',
+          position: 'fixed',
+          insetInline: 0,
+          top: 0,
+          height: 'env(safe-area-inset-top)',
+          zIndex: 2000,
+          pointerEvents: 'none',
+          backgroundColor: theme.text,
+        },
+      },
+    },
+  }),
 })

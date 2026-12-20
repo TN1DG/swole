@@ -7,6 +7,7 @@ import { GlassTile } from '../../components/GlassTile'
 import { formatShortDate } from '../../lib/dates'
 import { photoShape, type PhotoShape } from '../../lib/photoShape'
 import { useWeightUnit } from '../../lib/useWeightUnit'
+import { corner } from '../../theme/tokens'
 
 type Workout = FunctionReturnType<typeof api.history.listCompleted>['page'][number]
 
@@ -36,7 +37,7 @@ export function WorkoutCard({ workout, to }: { workout: Workout; to: string }) {
           gap: 1.5,
           height: CARD_HEIGHT,
           p: '11px', // + the 1px border = 12
-          borderRadius: '8px',
+          borderRadius: corner(8),
           overflow: 'hidden',
           color: 'text.primary',
         }}
@@ -53,7 +54,7 @@ export function WorkoutCard({ workout, to }: { workout: Workout; to: string }) {
               width: PHOTO_WIDTH[shape],
               height: PHOTO_HEIGHT,
               objectFit: 'cover',
-              borderRadius: '6px',
+              borderRadius: corner(6),
               bgcolor: 'surface2.main',
             }}
           />

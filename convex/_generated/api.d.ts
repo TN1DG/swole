@@ -52,6 +52,7 @@ import type * as routines from "../routines.js";
 import type * as seed from "../seed.js";
 import type * as seedData from "../seedData.js";
 import type * as themePresets from "../themePresets.js";
+import type * as themeValidators from "../themeValidators.js";
 import type * as trainingAlerts from "../trainingAlerts.js";
 import type * as turnstile from "../turnstile.js";
 import type * as validation from "../validation.js";
@@ -110,6 +111,7 @@ declare const fullApi: ApiFromModules<{
   seed: typeof seed;
   seedData: typeof seedData;
   themePresets: typeof themePresets;
+  themeValidators: typeof themeValidators;
   trainingAlerts: typeof trainingAlerts;
   turnstile: typeof turnstile;
   validation: typeof validation;

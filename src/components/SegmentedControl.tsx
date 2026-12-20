@@ -1,5 +1,5 @@
 import { Badge, ToggleButton, ToggleButtonGroup } from '@mui/material'
-import { tokens } from '../theme/tokens'
+import { corner, tokens } from '../theme/tokens'
 
 // Full-width, equal-split pill row — replaces the `grid grid-cols-N
 // glass-tile p-1` segmented-tab pattern previously duplicated across
@@ -24,13 +24,13 @@ export function SegmentedControl<T extends string>({
       onChange={(_, next: T | null) => next !== null && onChange(next)}
       sx={{
         backgroundColor: tokens.surface2Glass,
-        border: '1px solid rgb(var(--color-border-rgb) / 0.3)',
-        borderRadius: '12px',
+        border: tokens.tileBorder,
+        borderRadius: corner(12),
         p: 0.5,
         gap: 0.5,
         '& .MuiToggleButtonGroup-grouped': {
           border: 0,
-          borderRadius: '8px !important',
+          borderRadius: `${corner(8)} !important`,
           textTransform: 'capitalize',
           fontWeight: 600,
           fontSize: '0.875rem',

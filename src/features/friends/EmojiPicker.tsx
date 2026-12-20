@@ -1,4 +1,5 @@
 import { Box, ButtonBase, Typography } from '@mui/material'
+import { corner } from '../../theme/tokens'
 
 // A small curated set rather than a full emoji library: the phone keyboard
 // already has all of them, so this is the ones a gym chat actually reaches for,
@@ -39,7 +40,7 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
                 // the emoji lands where the cursor is.
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => onPick(emoji)}
-                sx={{ height: 40, fontSize: '1.375rem', borderRadius: '8px' }}
+                sx={{ height: 40, fontSize: '1.375rem', borderRadius: corner(8) }}
               >
                 {emoji}
               </ButtonBase>

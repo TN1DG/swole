@@ -35,6 +35,7 @@ import { FoodSources } from './FoodSources'
 import { ManualEntryForm } from './ManualEntryForm'
 import { entryName } from './servings'
 import { WeekStrip } from './WeekStrip'
+import { corner } from '../../theme/tokens'
 
 const EMPTY_TOTALS = { calories: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0 }
 
@@ -265,7 +266,7 @@ export function CaloricConsistencyPage() {
                 disabled={entry.status !== 'complete'}
                 aria-label={entry.status === 'complete' ? `Edit ${entryName(entry)}` : undefined}
                 onClick={() => setEditing(entry)}
-                sx={{ flex: 1, minWidth: 0, display: 'block', textAlign: 'left', p: 1, borderRadius: '8px' }}
+                sx={{ flex: 1, minWidth: 0, display: 'block', textAlign: 'left', p: 1, borderRadius: corner(8) }}
               >
                 <Typography sx={{ fontWeight: 600 }} noWrap>
                   {entry.status === 'pending'

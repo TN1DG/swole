@@ -31,6 +31,12 @@ const LibraryPage = lazy(() =>
 const ProfilePage = lazy(() =>
   import('./features/profile/ProfilePage').then((m) => ({ default: m.ProfilePage })),
 )
+const AppearancePage = lazy(() =>
+  import('./features/appearance/AppearancePage').then((m) => ({ default: m.AppearancePage })),
+)
+const CustomThemePage = lazy(() =>
+  import('./features/appearance/CustomThemePage').then((m) => ({ default: m.CustomThemePage })),
+)
 const JournalPage = lazy(() =>
   import('./features/journal/JournalPage').then((m) => ({ default: m.JournalPage })),
 )
@@ -152,6 +158,8 @@ export default function App() {
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/favorites" element={<Navigate to="/library?tab=exercises&favorites=1" replace />} />
                 <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/profile/appearance" element={<AppearancePage />} />
+                <Route path="/profile/appearance/custom" element={<CustomThemePage />} />
                 <Route path="/journal" element={<JournalPage />} />
                 <Route path="/stats" element={<StatsPage />} />
                 <Route path="/nutrition/consistency" element={<CaloricConsistencyPage />} />

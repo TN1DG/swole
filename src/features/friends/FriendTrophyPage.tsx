@@ -11,6 +11,7 @@ import { cardFileName, FORMAT_OPTIONS, type PickableFormat } from '../share/card
 import { CardExportButtons, CardOptions } from '../share/CardExportControls'
 import { BackIcon } from '../../components/icons'
 import { LoadingPage } from '../../components/LoadingRows'
+import { corner } from '../../theme/tokens'
 
 // A friend's download of someone else's workout — stats only, no photo step
 // (the friend wasn't there), so this skips straight to the exportable card.
@@ -55,7 +56,7 @@ export function FriendTrophyPage() {
         sx={{
           mt: 1.5,
           overflow: 'hidden',
-          borderRadius: '12px',
+          borderRadius: corner(12),
           border: '1px solid',
           borderColor: 'divider',
           ...(variant === 'transparent' ? CHECKERBOARD_SX : null),

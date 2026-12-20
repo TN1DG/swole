@@ -8,6 +8,7 @@ import { MessageBubble } from './MessageBubble'
 import type { PendingMessage } from './useMessageQueue'
 import { countUnseen, layoutThread, timeLabel } from './threadLayout'
 import { ArrowDownIcon } from '../../components/icons'
+import { tokens } from '../../theme/tokens'
 
 type ThreadEntry = FunctionReturnType<typeof api.friendThread.getThread>[number]
 
@@ -230,7 +231,7 @@ export function MessageList({
           onClick={() => {
             scroller.current?.scrollTo({ top: 0 })
           }}
-          sx={{ position: 'absolute', bottom: 12, left: '50%', transform: 'translateX(-50%)', borderRadius: '999px' }}
+          sx={{ position: 'absolute', bottom: 12, left: '50%', transform: 'translateX(-50%)', borderRadius: tokens.pill }}
         >
           <ArrowDownIcon />&nbsp;{unseenCount === 1 ? 'New message' : `${unseenCount} new messages`}
         </Button>
