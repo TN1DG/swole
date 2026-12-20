@@ -1,9 +1,25 @@
-import { createContext, useContext } from 'react'
-import { DEFAULT_THEME_PRESET, type ThemePresetId } from '../../convex/themePresets'
+import { createContext, useContext, useSyncExternalStore } from 'react'
+import { DEFAULT_APPEARANCE, type Appearance } from './appearance'
+import type { ThemeMode } from './presets'
 
-export const ThemePresetContext = createContext<{
-  presetId: ThemePresetId
-  setPresetId: (id: ThemePresetId) => void
-}>({ presetId: DEFAULT_THEME_PRESET, setPresetId: () => {} })
+export const AppearanceContext = createContext<{
+  appearance: Appearance
+  /** This device only. Saving it to the account is useSaveAppearance. */
+  setAppearance: (appearance: Appearance) => void
+}>({ appearance: DEFAULT_APPEARANCE, setAppearance: () => {} })
 
-export const useThemePreset = () => useContext(ThemePresetContext)
+export const useAppearance = () => useContext(AppearanceContext)
+
+// Looked up each time: jsdom has no matchMedia, and a phone can't lack one.
+const lightQuery = () => window.matchMedia?.('(prefers-color-scheme: light)')
+
+function subscribe(onChange: () => void) {
+  const query = lightQuery()
+  query?.addEventListener('change', onChange)
+  return () => query?.removeEventListener('change', onChange)
+}
+
+/** The phone's own light/dark setting, live. */
+export function usePhoneMode(): ThemeMode {
+  return useSyncExternalStore(subscribe, () => (lightQuery()?.matches ? 'light' : 'dark'))
+}

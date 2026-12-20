@@ -9,6 +9,7 @@ import { errorMessage } from '../../lib/errors'
 import { LIMITS } from '../../../convex/validation'
 import { stepWager, wagerPresets } from './challengeDisplay'
 import { SwordsIcon } from '../../components/icons'
+import { corner } from '../../theme/tokens'
 
 const WEEK_OPTIONS = Array.from(
   { length: LIMITS.challengeMaxWeeks - LIMITS.challengeMinWeeks + 1 },
@@ -45,7 +46,7 @@ function Choice({
         height: 44,
         fontSize: '0.9375rem',
         fontWeight: 700,
-        borderRadius: '10px',
+        borderRadius: corner(10),
         border: '1px solid',
         borderColor: selected ? 'primary.main' : 'divider',
         bgcolor: selected ? 'primary.main' : 'surface2.main',
@@ -200,7 +201,7 @@ function ComposeForm({
           mt: 2,
           px: 1.5,
           py: 1,
-          borderRadius: '12px',
+          borderRadius: corner(12),
           bgcolor: 'rgb(var(--color-accent-rgb) / 0.1)',
           display: 'flex',
           alignItems: 'center',

@@ -7,6 +7,7 @@ import { ExercisePicker } from '../workouts/ExercisePicker'
 import { GlassTile } from '../../components/GlassTile'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { BackIcon, ChevronDownIcon, ChevronUpIcon, CloseIcon } from '../../components/icons'
+import { corner } from '../../theme/tokens'
 
 export type RoutineDraft = {
   _id?: Id<'routines'>
@@ -140,7 +141,7 @@ export function RoutineEditor({ initial, onClose }: Props) {
                 size="small"
                 onClick={() => setTargetSets(i, -1)}
                 aria-label="One fewer set"
-                sx={{ height: 32, width: 32, borderRadius: '8px', border: '1px solid', borderColor: 'divider', color: 'text.secondary' }}
+                sx={{ height: 32, width: 32, borderRadius: corner(8), border: '1px solid', borderColor: 'divider', color: 'text.secondary' }}
               >
                 −
               </IconButton>
@@ -151,7 +152,7 @@ export function RoutineEditor({ initial, onClose }: Props) {
                 size="small"
                 onClick={() => setTargetSets(i, 1)}
                 aria-label="One more set"
-                sx={{ height: 32, width: 32, borderRadius: '8px', border: '1px solid', borderColor: 'divider', color: 'text.secondary' }}
+                sx={{ height: 32, width: 32, borderRadius: corner(8), border: '1px solid', borderColor: 'divider', color: 'text.secondary' }}
               >
                 +
               </IconButton>

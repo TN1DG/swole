@@ -7,6 +7,7 @@ import { SegmentedControl } from '../../components/SegmentedControl'
 import { SwoleCoin } from '../../components/SwoleCoin'
 import { usePeriodStart, type LeaderboardPeriod } from '../../lib/period'
 import { ChevronDownIcon, ChevronUpIcon, CrownIcon, TrophyIcon } from '../../components/icons'
+import { corner } from '../../theme/tokens'
 
 // The clan's own leaderboard, which lives only here in the clan chat. "This
 // week" is the weekly race whose winner is crowned MVP on Monday; "This month"
@@ -78,7 +79,7 @@ export function ClanLeaderboardPanel() {
                   gap: 1,
                   px: 1,
                   py: 0.75,
-                  borderRadius: '10px',
+                  borderRadius: corner(10),
                   bgcolor: e.isMe ? 'rgb(var(--color-accent-rgb) / 0.12)' : 'transparent',
                 }}
               >

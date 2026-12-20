@@ -3,6 +3,7 @@ import { GOALS, goalCalories, macroTargets, type Goal } from '../../../convex/fi
 import { useWeightUnit } from '../../lib/useWeightUnit'
 import { FlameIcon } from '../../components/icons'
 import { GlassTile } from '../../components/GlassTile'
+import { corner } from '../../theme/tokens'
 
 // BMR/TDEE tiles + per-goal calorie & macro cards — shared by the My Stats
 // page (after saving) and the onboarding reward screen (right after the
@@ -141,7 +142,7 @@ export function CalorieBreakdown({
 
 function Macro({ label, value }: { label: string; value: number }) {
   return (
-    <Box sx={{ borderRadius: '8px', bgcolor: 'surface2.main', p: 1 }}>
+    <Box sx={{ borderRadius: corner(8), bgcolor: 'surface2.main', p: 1 }}>
       <Typography sx={{ fontSize: '10px', textTransform: 'uppercase' }} color="text.secondary">
         {label}
       </Typography>

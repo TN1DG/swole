@@ -25,7 +25,7 @@ function ringProgress(streakWeeks: number): number {
 
 const RING_COLORS: Record<ConsistencyTier, string> = {
   none: '#6B7280',
-  consistent: '#FCA5A5',
+  consistent: 'var(--color-tier-consistent)',
   dedicated: '#EF4444',
   relentless: '#B91C1C',
   iron_will: '#7F1D1D',

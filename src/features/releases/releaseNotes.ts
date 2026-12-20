@@ -34,6 +34,20 @@ export const GUIDE_RELEASED_AT = Date.UTC(2026, 11, 20)
 // type instead of being re-checked at every use.
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '1.9.0',
+    // Set to the real date when promoting to main.
+    releasedAt: Date.UTC(2026, 11, 20),
+    summary: 'Make Swole look the way you want: 13 new themes, light mode, and your own colours.',
+    changes: [
+      'New dark themes: Blackout, Arcade, Dusk, Midnight, Mocha and Frost.',
+      'Light mode, with three light themes: Chalk, Oat and Blossom.',
+      'Whole new looks that change the lettering, corners and outlines too: Fight Night, Plates, Logbook and Scoreboard.',
+      'Match my phone: one light and one dark theme, switching when your phone does.',
+      'Make your own: pick every colour, the lettering, corners, outlines, card style, progress bars and background. Swole keeps all text readable whatever you choose.',
+      'Find it all under Profile → Appearance. Pictures you share still look like Swole.',
+    ],
+  },
+  {
     version: '1.8.0',
     releasedAt: GUIDE_RELEASED_AT,
     summary: 'More detail for every exercise, a private journal, and saved pictures that include your photo.',

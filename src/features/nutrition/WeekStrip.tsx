@@ -2,6 +2,7 @@ import { Box, ButtonBase, Typography } from '@mui/material'
 import type { FunctionReturnType } from 'convex/server'
 import type { api } from '../../../convex/_generated/api'
 import { dayLabel } from './days'
+import { corner } from '../../theme/tokens'
 
 type Week = FunctionReturnType<typeof api.nutrition.getWeek>
 
@@ -52,7 +53,7 @@ export function WeekStrip({
                 flexDirection: 'column',
                 gap: 0.5,
                 py: 0.75,
-                borderRadius: '10px',
+                borderRadius: corner(10),
                 bgcolor: isSelected ? 'surface2.main' : 'transparent',
               }}
             >
@@ -69,14 +70,14 @@ export function WeekStrip({
                 sx={{
                   width: 10,
                   height: 32,
-                  borderRadius: '5px',
+                  borderRadius: corner(5),
                   bgcolor: isSelected ? 'divider' : 'surface2.main',
                   overflow: 'hidden',
                   display: 'flex',
                   alignItems: 'flex-end',
                 }}
               >
-                <Box sx={{ width: '100%', height: `${pct}%`, bgcolor: 'primary.main', borderRadius: '5px' }} />
+                <Box sx={{ width: '100%', height: `${pct}%`, bgcolor: 'primary.main', backgroundImage: 'var(--bar-pattern-up)', borderRadius: corner(5) }} />
               </Box>
             </ButtonBase>
           )

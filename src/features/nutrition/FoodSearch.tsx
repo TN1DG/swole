@@ -9,6 +9,7 @@ import { PlusIcon } from '../../components/icons'
 import { errorMessage } from '../../lib/errors'
 import { ServingsPicker } from './ServingsPicker'
 import { entryName, splitPortion } from './servings'
+import { corner } from '../../theme/tokens'
 
 type Food = FunctionReturnType<typeof api.foods.search>['foods'][number]
 type Usual = FunctionReturnType<typeof api.nutrition.usuals>[number]
@@ -192,7 +193,7 @@ export function FoodSearch({
               <ButtonBase
                 key={food._id}
                 onClick={() => choose(food)}
-                sx={{ display: 'block', width: '100%', textAlign: 'left', borderRadius: '12px' }}
+                sx={{ display: 'block', width: '100%', textAlign: 'left', borderRadius: corner(12) }}
               >
                 <GlassTile sx={{ p: 1.25 }}>
                   <Typography sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{name}</Typography>

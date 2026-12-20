@@ -3,6 +3,7 @@ import { Box, Button, Chip, Typography } from '@mui/material'
 import { formatDuration } from '../../../convex/fitness'
 import { GlassTile } from '../../components/GlassTile'
 import { DEFAULT_SEC, formatPreset, PRESETS_SEC } from './restPresets'
+import { corner } from '../../theme/tokens'
 
 const STORAGE_KEY = 'swole.restTimerSeconds'
 
@@ -140,7 +141,7 @@ export function RestTimer({ autoStartSignal }: { autoStartSignal: number }) {
               key={seconds}
               label={formatPreset(seconds)}
               onClick={() => pickDuration(seconds)}
-              sx={{ height: 44, minWidth: 52, borderRadius: '22px' }}
+              sx={{ height: 44, minWidth: 52, borderRadius: corner(22) }}
               color={seconds === durationSec ? 'primary' : 'default'}
               variant={seconds === durationSec ? 'filled' : 'outlined'}
             />

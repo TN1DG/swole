@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Box } from '@mui/material'
 import type { SxProps, Theme } from '@mui/material'
+import { corner } from '../theme/tokens'
 
 // A user photo served from storage. Stored dimensions reserve the exact space
 // before a single byte arrives, so nothing jumps as photos load, which matters
@@ -11,7 +12,7 @@ export function StoredImage({
   width,
   height,
   alt = '',
-  radius = '12px',
+  radius = corner(12),
   sx,
   onClick,
 }: {

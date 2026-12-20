@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Box, ButtonBase, TextField, Typography } from '@mui/material'
 import { LIMITS } from '../../../convex/validation'
+import { corner } from '../../theme/tokens'
 
 const PRESETS = [15, 30, 45, 60]
 
@@ -38,7 +39,7 @@ export function BenchAngle({
             flex: 1,
             minWidth: 0,
             minHeight: 36,
-            borderRadius: '8px',
+            borderRadius: corner(8),
             fontSize: '0.8125rem',
             fontWeight: 600,
             bgcolor: angle === preset ? 'primary.main' : 'surface2.main',

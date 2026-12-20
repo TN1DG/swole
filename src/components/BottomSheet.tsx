@@ -1,5 +1,6 @@
 import { Drawer, type DrawerProps, type SxProps, type Theme } from '@mui/material'
 import { useKeyboardOpen } from '../lib/appViewport'
+import { corner } from '../theme/tokens'
 
 // Wraps MUI's bottom Drawer with the app's existing bottom-sheet look
 // (rounded top corners only, safe-area-aware bottom padding, capped at the
@@ -21,8 +22,8 @@ export function BottomSheet({
         paper: {
           sx: [
             {
-              borderTopLeftRadius: '16px',
-              borderTopRightRadius: '16px',
+              borderTopLeftRadius: corner(16),
+              borderTopRightRadius: corner(16),
               mx: 'auto',
               width: '100%',
               maxWidth: '32rem', // matches AppLayout's max-w-lg shell

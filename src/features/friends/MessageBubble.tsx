@@ -1,7 +1,7 @@
 import { Box, ButtonBase, Typography } from '@mui/material'
 import { REACTION_EMOJIS } from '../../../convex/constants'
 import { StoredImage } from '../../components/StoredImage'
-import { tokens } from '../../theme/tokens'
+import { corner, tokens } from '../../theme/tokens'
 import { isBigEmoji } from './threadLayout'
 
 export type BubbleMessage = {
@@ -12,8 +12,8 @@ export type BubbleMessage = {
   reactions: { emoji: string; isMine: boolean }[]
 }
 
-const BUBBLE_RADIUS = '18px'
-const JOINED_RADIUS = '5px'
+const BUBBLE_RADIUS = corner(18)
+const JOINED_RADIUS = corner(5)
 
 // A burst reads as one block: the corners facing a neighbour tighten, on the
 // sender's side only, the way every texting app draws it.
@@ -72,7 +72,7 @@ export function MessageBubble({
             display: 'flex',
             gap: 0.25,
             p: 0.25,
-            borderRadius: '999px',
+            borderRadius: tokens.pill,
             bgcolor: 'background.paper',
             border: '1px solid',
             borderColor: 'divider',
@@ -127,7 +127,7 @@ export function MessageBubble({
               ? { bgcolor: 'primary.main', color: 'primary.contrastText' }
               : {
                   bgcolor: tokens.surface2,
-                  border: '1px solid rgb(var(--color-border-rgb) / 0.3)',
+                  border: tokens.tileBorder,
                 }),
           }),
         }}
@@ -178,7 +178,7 @@ export function MessageBubble({
                 px: 0.625,
                 height: 22,
                 fontSize: '0.8125rem',
-                borderRadius: '999px',
+                borderRadius: tokens.pill,
                 bgcolor: 'background.paper',
                 border: '1px solid',
                 borderColor: reaction.isMine ? 'primary.main' : 'divider',

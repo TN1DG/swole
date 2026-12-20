@@ -6,6 +6,7 @@ import { optimizeImage, type OptimizedImage } from '../../lib/optimizeImage'
 import { LIMITS } from '../../../convex/validation'
 import { EmojiPicker } from './EmojiPicker'
 import { CameraIcon, CloseIcon, GymIcon, PlusIcon, SendIcon, SmileyIcon, SwordsIcon } from '../../components/icons'
+import { corner } from '../../theme/tokens'
 
 export type Attachment = OptimizedImage & { url: string }
 
@@ -143,7 +144,7 @@ export function Composer({
                 component="img"
                 src={attachment.url}
                 alt="Photo to send"
-                sx={{ width: 64, height: 64, objectFit: 'cover', borderRadius: '8px', display: 'block' }}
+                sx={{ width: 64, height: 64, objectFit: 'cover', borderRadius: corner(8), display: 'block' }}
               />
               <IconButton size="small" aria-label="Remove photo" onClick={removeAttachment}>
                 <CloseIcon />
@@ -177,7 +178,7 @@ export function Composer({
             alignItems: 'flex-end',
             border: '1px solid',
             borderColor: 'divider',
-            borderRadius: '20px',
+            borderRadius: corner(20),
             bgcolor: 'surface2.main',
             pl: 1.75,
           }}

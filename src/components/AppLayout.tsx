@@ -68,6 +68,8 @@ export function AppLayout() {
           sx={{
             fontSize: '1.125rem',
             fontWeight: 900,
+            fontFamily: 'var(--font-heading)',
+            fontSynthesisWeight: 'none',
             textTransform: 'uppercase',
             letterSpacing: '0.15em',
             color: 'primary.light',
@@ -85,7 +87,7 @@ export function AppLayout() {
             data-tour="notifications"
             style={({ isActive }) => ({
               display: 'flex',
-              borderRadius: '9999px',
+              borderRadius: tokens.pill,
               border: `1px solid ${tokens.border}`,
               padding: 8,
               color: isActive ? activeColor : mutedColor,
@@ -117,7 +119,7 @@ export function AppLayout() {
               data-tour="profile"
               style={({ isActive }) => ({
                 display: 'flex',
-                borderRadius: '9999px',
+                borderRadius: tokens.pill,
                 border: `1px solid ${tokens.border}`,
                 padding: 8,
                 color: isActive ? activeColor : mutedColor,
@@ -179,7 +181,7 @@ export function AppLayout() {
             display: 'flex',
             alignItems: 'center',
             maxWidth: '32rem',
-            borderRadius: '9999px',
+            borderRadius: tokens.pill,
             p: 1,
           }}
         >
@@ -223,7 +225,7 @@ export function AppLayout() {
                       justifyContent: 'center',
                       px: 1.5,
                       py: 0.5,
-                      borderRadius: '999px',
+                      borderRadius: tokens.pill,
                       border: '1px solid transparent',
                       transition: 'background-color 0.15s ease, border-color 0.15s ease',
                       '& svg': { width: 22, height: 22 },

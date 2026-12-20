@@ -9,6 +9,7 @@ import { errorMessage } from '../../lib/errors'
 import { optimizeImage } from '../../lib/optimizeImage'
 import { uploadBlob } from '../../lib/uploadBlob'
 import { CameraIcon } from '../../components/icons'
+import { corner } from '../../theme/tokens'
 
 const SIZE = 40
 
@@ -50,7 +51,7 @@ function Viewer({
             gap: 1,
             p: 2,
             pb: 'max(1rem, env(safe-area-inset-bottom))',
-            bgcolor: '#000',
+            bgcolor: 'background.default',
           }}
         >
           {children}
@@ -62,13 +63,13 @@ function Viewer({
 
 function Thumbnail({ photo, label, onClick }: { photo: WorkoutPhoto; label: string; onClick: () => void }) {
   return (
-    <ButtonBase aria-label={label} onClick={onClick} sx={{ flexShrink: 0, borderRadius: '6px' }}>
+    <ButtonBase aria-label={label} onClick={onClick} sx={{ flexShrink: 0, borderRadius: corner(6) }}>
       <Box
         component="img"
         src={photo.url}
         alt=""
         loading="lazy"
-        sx={{ width: SIZE, height: SIZE, objectFit: 'cover', borderRadius: '6px', display: 'block' }}
+        sx={{ width: SIZE, height: SIZE, objectFit: 'cover', borderRadius: corner(6), display: 'block' }}
       />
     </ButtonBase>
   )
@@ -151,7 +152,7 @@ export function ExercisePhoto({
             flexShrink: 0,
             width: SIZE,
             height: SIZE,
-            borderRadius: '6px',
+            borderRadius: corner(6),
             border: '1px dashed',
             borderColor: 'divider',
             opacity: busy ? 0.6 : 1,

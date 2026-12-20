@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useConvexConnectionState } from 'convex/react'
 import { Box, Button, Typography } from '@mui/material'
 import { updateServiceWorker } from '../lib/serviceWorker'
+import { corner } from '../theme/tokens'
 
 // Long enough that a normal reconnect (unlocking the phone, a lift) says nothing.
 const PATIENCE_MS = 8000
@@ -39,7 +40,7 @@ export function ConnectionNotice() {
         alignItems: 'center',
         gap: 1.5,
         p: 1.5,
-        borderRadius: '12px',
+        borderRadius: corner(12),
         border: '1px solid',
         borderColor: 'divider',
         bgcolor: 'background.paper',

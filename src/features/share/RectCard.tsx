@@ -4,6 +4,7 @@ import { BarbellIcon, TrophyIcon } from '../../components/icons'
 import { formatDuration } from '../../../convex/fitness'
 import { photoShape, type PhotoShape } from '../../lib/photoShape'
 import { useWeightUnit } from '../../lib/useWeightUnit'
+import { BrandTheme } from '../../theme/BrandTheme'
 import { brandTokens as tokens } from '../../theme/tokens'
 import { TRANSPARENT_TEXT_SX, type CardVariant } from './cardVariant'
 import { FORMAT_ASPECT, type RectFormat } from './cardFormat'
@@ -126,38 +127,40 @@ export const RectCard = forwardRef<
   )
 
   return (
-    <Box
-      ref={ref}
-      data-format={format}
-      sx={{
-        containerType: 'inline-size',
-        position: 'relative',
-        width: '100%',
-        aspectRatio: FORMAT_ASPECT[format],
-        overflow: 'hidden',
-        color: '#fff',
-        bgcolor: transparent ? 'transparent' : tokens.surface,
-        ...(transparent ? (TRANSPARENT_TEXT_SX as object) : null),
-      }}
-    >
-      {format === 'portrait' ? (
-        <Box sx={{ position: 'absolute', inset: '4cqw', display: 'flex', flexDirection: 'column', gap: '4cqw' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: '4cqw' }}>
-            {photo}
-            {heading}
-          </Box>
-          <Box sx={{ height: '1px', bgcolor: 'rgb(255 255 255 / 0.2)' }} />
-          {list}
-        </Box>
-      ) : (
-        <Box sx={{ position: 'absolute', inset: '4cqw', display: 'flex', alignItems: 'center', gap: '4cqw' }}>
-          {photo}
-          <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2cqw' }}>
-            {heading}
+    <BrandTheme>
+      <Box
+        ref={ref}
+        data-format={format}
+        sx={{
+          containerType: 'inline-size',
+          position: 'relative',
+          width: '100%',
+          aspectRatio: FORMAT_ASPECT[format],
+          overflow: 'hidden',
+          color: '#fff',
+          bgcolor: transparent ? 'transparent' : tokens.surface,
+          ...(transparent ? (TRANSPARENT_TEXT_SX as object) : null),
+        }}
+      >
+        {format === 'portrait' ? (
+          <Box sx={{ position: 'absolute', inset: '4cqw', display: 'flex', flexDirection: 'column', gap: '4cqw' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: '4cqw' }}>
+              {photo}
+              {heading}
+            </Box>
+            <Box sx={{ height: '1px', bgcolor: 'rgb(255 255 255 / 0.2)' }} />
             {list}
           </Box>
-        </Box>
-      )}
-    </Box>
+        ) : (
+          <Box sx={{ position: 'absolute', inset: '4cqw', display: 'flex', alignItems: 'center', gap: '4cqw' }}>
+            {photo}
+            <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2cqw' }}>
+              {heading}
+              {list}
+            </Box>
+          </Box>
+        )}
+      </Box>
+    </BrandTheme>
   )
 })

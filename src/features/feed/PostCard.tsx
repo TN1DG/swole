@@ -13,7 +13,7 @@ import { Avatar } from '../../components/Avatar'
 import { GlassTile } from '../../components/GlassTile'
 import { StoredImage } from '../../components/StoredImage'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
-import { tokens } from '../../theme/tokens'
+import { corner, tokens } from '../../theme/tokens'
 import { ChatIcon, HeartFilledIcon, HeartOutlineIcon, LinkIcon, RepostIcon, TrophyIcon } from '../../components/icons'
 
 export type FeedPost = FunctionReturnType<typeof api.feed.friendsFeed>['posts'][number]
@@ -141,7 +141,7 @@ export function PostCard({ post }: { post: FeedPost }) {
       ) : (
         // Quote-tweet layout. Never nests further: repost() collapses the
         // chain, so the embed is always the true original.
-        <Box sx={{ mt: 1, p: 1.5, borderRadius: '12px', border: `1px solid ${tokens.borderGlass}` }}>
+        <Box sx={{ mt: 1, p: 1.5, borderRadius: corner(12), border: `1px solid ${tokens.borderGlass}` }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Avatar src={original.author.avatarUrl} name={original.author.displayName} size={24} />
             <Typography noWrap variant="body2" sx={{ minWidth: 0, fontWeight: 600 }}>
