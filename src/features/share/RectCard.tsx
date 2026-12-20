@@ -8,6 +8,7 @@ import { brandTokens as tokens } from '../../theme/tokens'
 import { TRANSPARENT_TEXT_SX, type CardVariant } from './cardVariant'
 import { FORMAT_ASPECT, type RectFormat } from './cardFormat'
 import { listLayout } from './listLayout'
+import { repsText } from '../workouts/setDisplay'
 import type { computeShareStats } from './shareStats'
 
 type Line = ReturnType<typeof computeShareStats>['lines'][number]
@@ -112,7 +113,7 @@ export const RectCard = forwardRef<
             </Box>
             {layout.columns === 1 && line.top && line.top.weightKg > 0 && (
               <Box component="span" sx={{ flexShrink: 0, color: 'rgb(255 255 255 / 0.75)' }}>
-                {formatWeightWithUnit(line.top.weightKg)} × {line.top.reps}
+                {formatWeightWithUnit(line.top.weightKg)} × {repsText(line.top)}
               </Box>
             )}
           </Box>

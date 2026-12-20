@@ -22,7 +22,7 @@ export function FriendTrophyPage() {
 
   const [format, setFormat] = useState<PickableFormat>('story')
   const [variant, setVariant] = useState<CardVariant>('card')
-  const { frameRef, busy, share, save } = useCardExport(
+  const { frameRef, busy, error, share, save } = useCardExport(
     cardFileName(detail ? `${detail.owner.displayName} ${detail.name}` : 'workout', format),
   )
 
@@ -64,7 +64,7 @@ export function FriendTrophyPage() {
         <FriendTrophyCard ref={frameRef} detail={detail} variant={variant} format={format} />
       </Box>
 
-      <CardExportButtons busy={busy} onSave={() => void save()} onShare={() => void share()} />
+      <CardExportButtons busy={busy} error={error} onSave={() => void save()} onShare={() => void share()} />
     </Box>
   )
 }

@@ -4,16 +4,21 @@ import type { FunctionReturnType } from 'convex/server'
 import { Box, Button, ButtonBase, IconButton, TextField, Typography } from '@mui/material'
 import { api } from '../../../convex/_generated/api'
 import type { Doc } from '../../../convex/_generated/dataModel'
-import { beatsRecord, behindRecord, epley1rm, formatDuration } from '../../../convex/fitness'
+import { beatsRecord, behindRecord, epley1rm, formatDuration, setVolumeKg } from '../../../convex/fitness'
 import { LIMITS } from '../../../convex/validation'
 import { useWeightUnit } from '../../lib/useWeightUnit'
 import { ExerciseDetail } from '../exercises/ExerciseDetail'
+import { BenchAngle } from './BenchAngle'
+import { CommentReminder } from './CommentReminder'
+import { ExerciseComment } from './ExerciseComment'
 import { ExercisePhoto } from './ExercisePhoto'
+import { isIncline } from './setDisplay'
 import { ExercisePicker } from './ExercisePicker'
 import { RestTimer } from './RestTimer'
+import { SessionTour } from '../tour/SessionTour'
 import { GlassTile } from '../../components/GlassTile'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon, CloseIcon, TrophyIcon } from '../../components/icons'
+import { ChatIcon, CheckIcon, ChevronDownIcon, ChevronUpIcon, CloseIcon, TrophyIcon } from '../../components/icons'
 
 // The exact shape getActive returns, minus null — TypeScript derives it
 // from the backend function, so the two can never drift apart.
@@ -41,6 +46,8 @@ export function ActiveWorkout({ workout, onFinished }: Props) {
   const addExercise = useMutation(api.workouts.addExercise)
 
   const prs = useQuery(api.prs.listMine)
+  const comments = useQuery(api.journal.forWorkout, { workoutId: workout._id })
+  const reminders = useQuery(api.journal.remindersFor, { workoutId: workout._id })
   // exerciseId -> record, for O(1) lookups in set rows.
   const recordByExercise = useMemo(
     () => new Map((prs ?? []).map((r) => [r.exerciseId, r])),
@@ -65,7 +72,7 @@ export function ActiveWorkout({ workout, onFinished }: Props) {
   const doneSets = allSets.filter((s) => s.completed)
   const volume = doneSets
     .filter((s) => !s.isWarmup)
-    .reduce((sum, s) => sum + s.weightKg * s.reps, 0)
+    .reduce((sum, s) => sum + setVolumeKg(s), 0)
 
   async function doFinish() {
     setFinishing(true)
@@ -133,6 +140,7 @@ export function ActiveWorkout({ workout, onFinished }: Props) {
         <Button
           variant="contained"
           disabled={finishing}
+          data-tour="finish-workout"
           onClick={handleFinish}
           sx={{ bgcolor: 'success.main', color: '#000', '&:hover': { bgcolor: 'success.main' } }}
         >
@@ -150,6 +158,11 @@ export function ActiveWorkout({ workout, onFinished }: Props) {
             key={entry.workoutExerciseId}
             entry={entry}
             record={recordByExercise.get(entry.exercise._id)}
+            // Undefined until loaded, so a saved comment can't be typed over.
+            comment={
+              comments && (comments.find((c) => c.workoutExerciseId === entry.workoutExerciseId)?.text ?? '')
+            }
+            reminder={reminders?.find((r) => r.exerciseId === entry.exercise._id)}
             onSaveError={reportSaveError}
             onSetCompleted={startRest}
             isFirst={i === 0}
@@ -171,6 +184,8 @@ export function ActiveWorkout({ workout, onFinished }: Props) {
         Discard Workout
       </Button>
 
+      {workout.exercises.length > 0 && <SessionTour />}
+
       {pickerOpen && (
         <ExercisePicker
           onClose={() => setPickerOpen(false)}
@@ -191,10 +206,12 @@ export function ActiveWorkout({ workout, onFinished }: Props) {
         }
         description={
           pendingConfirm?.kind === 'discardEmpty'
-            ? 'No sets are marked done — this workout will be discarded.'
+            ? `No sets are marked done — this workout${comments && comments.length > 0 ? ' and your comments on it' : ''} will be discarded.`
             : pendingConfirm?.kind === 'finishWithPending'
               ? `${pendingConfirm.count} unfinished set${pendingConfirm.count > 1 ? 's' : ''} will be discarded. Finish anyway?`
-              : undefined
+              : comments && comments.length > 0
+                ? 'Your comments on it will be deleted too.'
+                : undefined
         }
         confirmLabel={pendingConfirm?.kind === 'finishWithPending' ? 'Finish' : 'Discard'}
         destructive={pendingConfirm?.kind !== 'finishWithPending'}
@@ -219,6 +236,8 @@ function ElapsedTimer({ since }: { since: number }) {
 // ---------- one exercise with its set rows ----------
 
 const SET_ROW_COLUMNS = '2.5rem 1fr 1fr 2.75rem 2.25rem'
+// Left and right reps instead of one. Weight gets more: "102.5" against "12".
+const UNILATERAL_ROW_COLUMNS = '2.5rem 1.35fr 1fr 1fr 2.75rem 2.25rem'
 // 4px, not 8px. Everything except the two weight/reps columns is a fixed
 // width, so every pixel of gap comes straight out of the number fields —
 // which are the narrowest thing on the app's narrowest screen.
@@ -234,6 +253,8 @@ const NUMBER_FIELD_SX = {
 function ExerciseCard({
   entry,
   record,
+  comment,
+  reminder,
   onSaveError,
   onSetCompleted,
   isFirst,
@@ -241,6 +262,8 @@ function ExerciseCard({
 }: {
   entry: ActiveWorkoutData['exercises'][number]
   record: { bestWeightKg: number; bestWeightReps: number; bestEst1rm: number } | undefined
+  comment: string | undefined
+  reminder: { text: string; startedAt: number } | undefined
   onSaveError: () => void
   onSetCompleted: () => void
   isFirst: boolean
@@ -249,6 +272,10 @@ function ExerciseCard({
   const addSet = useMutation(api.workouts.addSet)
   const removeExercise = useMutation(api.workouts.removeExercise)
   const moveExercise = useMutation(api.workouts.moveExercise)
+  const setUnilateral = useMutation(api.workouts.setUnilateral)
+  const setBenchAngle = useMutation(api.workouts.setBenchAngle)
+  const [commentOpen, setCommentOpen] = useState(false)
+  const unilateral = entry.unilateral
   const [detailOpen, setDetailOpen] = useState(false)
   const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false)
 
@@ -355,17 +382,57 @@ function ExerciseCard({
         </IconButton>
       </Box>
 
+      {reminder && (
+        <CommentReminder name={entry.exercise.name} text={reminder.text} startedAt={reminder.startedAt} />
+      )}
+
+      {/* Per-exercise extras */}
+      <Box data-tour="exercise-options" sx={{ mt: 1, display: 'flex', gap: 0.5 }}>
+        <OptionButton
+          pressed={unilateral}
+          label={`L/R Unilateral: log each side of ${entry.exercise.name} separately`}
+          onClick={() =>
+            setUnilateral({ workoutExerciseId: entry.workoutExerciseId, unilateral: !unilateral }).catch(onSaveError)
+          }
+        >
+          L/R Unilateral
+        </OptionButton>
+        {!comment && !commentOpen && comment !== undefined && (
+          <OptionButton label={`Comment on ${entry.exercise.name}`} onClick={() => setCommentOpen(true)}>
+            <ChatIcon />&nbsp;Comment
+          </OptionButton>
+        )}
+      </Box>
+      {isIncline(entry.exercise.name) && (
+        <BenchAngle
+          name={entry.exercise.name}
+          angle={entry.benchAngle}
+          onChange={(angle) =>
+            setBenchAngle({ workoutExerciseId: entry.workoutExerciseId, angle }).catch(onSaveError)
+          }
+        />
+      )}
+      {comment !== undefined && (comment || commentOpen) && (
+        <ExerciseComment
+          workoutExerciseId={entry.workoutExerciseId}
+          name={entry.exercise.name}
+          text={comment}
+          autoFocus={commentOpen && !comment}
+          onSaveError={onSaveError}
+        />
+      )}
+
       {/* Column headers */}
       <Box
         sx={{
           mt: 1,
           display: 'grid',
-          gridTemplateColumns: SET_ROW_COLUMNS,
+          gridTemplateColumns: unilateral ? UNILATERAL_ROW_COLUMNS : SET_ROW_COLUMNS,
           alignItems: 'center',
           gap: SET_ROW_GAP,
         }}
       >
-        {['Set', 'kg', 'Reps', 'Done', ''].map((label, i) => (
+        {['Set', 'kg', ...(unilateral ? ['Left', 'Right'] : ['Reps']), 'Done', ''].map((label, i) => (
           <Typography
             key={i}
             variant="caption"
@@ -380,7 +447,9 @@ function ExerciseCard({
       <Box sx={{ mt: 0.5, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
         {entry.sets.map((set) => (
           <SetRow
-            key={set._id}
+            // Fresh fields when switched over: their count changes.
+            key={`${set._id}-${unilateral}`}
+            unilateral={unilateral}
             showSteppers={set._id === nextSetId}
             set={set}
             record={record}
@@ -407,6 +476,7 @@ function ExerciseCard({
         open={confirmRemoveOpen}
         onClose={() => setConfirmRemoveOpen(false)}
         title={`Remove ${entry.exercise.name}?`}
+        description={comment ? 'Your comment on it will be deleted too.' : undefined}
         confirmLabel="Remove"
         destructive
         onConfirm={() =>
@@ -414,6 +484,38 @@ function ExerciseCard({
         }
       />
     </GlassTile>
+  )
+}
+
+function OptionButton({
+  pressed,
+  label,
+  onClick,
+  children,
+}: {
+  pressed?: boolean
+  label: string
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <ButtonBase
+      aria-label={label}
+      aria-pressed={pressed}
+      onClick={onClick}
+      sx={{
+        flex: '0 1 50%',
+        minHeight: 36,
+        borderRadius: '8px',
+        fontSize: '0.8125rem',
+        fontWeight: 600,
+        whiteSpace: 'nowrap',
+        bgcolor: pressed ? 'primary.main' : 'surface2.main',
+        color: pressed ? 'primary.contrastText' : 'text.secondary',
+      }}
+    >
+      {children}
+    </ButtonBase>
   )
 }
 
@@ -446,6 +548,7 @@ function nextKind(set: Pick<Doc<'sets'>, 'isWarmup' | 'toFailure'>) {
 
 function SetRow({
   set,
+  unilateral,
   showSteppers,
   record,
   isPr,
@@ -453,6 +556,7 @@ function SetRow({
   onSetCompleted,
 }: {
   set: Doc<'sets'>
+  unilateral: boolean
   showSteppers: boolean
   record: { bestWeightKg: number; bestEst1rm: number } | undefined
   /** Decided by the parent, which can see the other sets — see `prSetId`. */
@@ -467,10 +571,18 @@ function SetRow({
   // when the set is checked off. Empty string instead of "0" placeholder.
   const [weight, setWeight] = useState(set.weightKg > 0 ? String(set.weightKg) : '')
   const repsRef = useRef<HTMLInputElement>(null)
-  const [reps, setReps] = useState(set.reps > 0 ? String(set.reps) : '')
+  const rightRef = useRef<HTMLInputElement>(null)
+  // [reps], or [left, right] on a unilateral exercise.
+  const [reps, setReps] = useState<string[]>(() =>
+    (unilateral ? [set.repsLeft ?? set.reps, set.repsRight ?? set.reps] : [set.reps]).map((n) =>
+      n > 0 ? String(n) : '',
+    ),
+  )
 
   const parsedWeight = parseFloat(weight) || 0
-  const parsedReps = parseInt(reps, 10) || 0
+  const parsedReps = reps.map((r) => parseInt(r, 10) || 0)
+  const repsArgs = (counts: number[]) =>
+    unilateral ? { repsLeft: counts[0] ?? 0, repsRight: counts[1] ?? 0 } : { reps: counts[0] ?? 0 }
 
   // The trophy is decided one level up, where the other sets are visible: only
   // the set that would actually become the record gets it, matching the single
@@ -497,14 +609,15 @@ function SetRow({
 
   function nudge(field: 'weight' | 'reps', delta: number) {
     const nextWeight = field === 'weight' ? Math.min(LIMITS.weightKg, Math.max(0, parsedWeight + delta)) : parsedWeight
-    const nextReps = field === 'reps' ? Math.min(LIMITS.reps, Math.max(0, parsedReps + delta)) : parsedReps
+    const nextReps =
+      field === 'reps' ? parsedReps.map((n) => Math.min(LIMITS.reps, Math.max(0, n + delta))) : parsedReps
     if (field === 'weight') setWeight(nextWeight > 0 ? String(nextWeight) : '')
-    else setReps(nextReps > 0 ? String(nextReps) : '')
+    else setReps(nextReps.map((n) => (n > 0 ? String(n) : '')))
 
     if (timer.current) clearTimeout(timer.current)
     pending.current = () => {
       pending.current = null
-      updateSet({ setId: set._id, weightKg: nextWeight, reps: nextReps }).catch(onSaveError)
+      updateSet({ setId: set._id, weightKg: nextWeight, ...repsArgs(nextReps) }).catch(onSaveError)
     }
     timer.current = setTimeout(() => pending.current?.(), 600)
   }
@@ -516,7 +629,7 @@ function SetRow({
     updateSet({
       setId: set._id,
       weightKg: parsedWeight,
-      reps: parsedReps,
+      ...repsArgs(parsedReps),
       ...extra,
     }).catch(onSaveError)
   }
@@ -525,7 +638,7 @@ function SetRow({
     <Box
       sx={{
         display: 'grid',
-        gridTemplateColumns: SET_ROW_COLUMNS,
+        gridTemplateColumns: unilateral ? UNILATERAL_ROW_COLUMNS : SET_ROW_COLUMNS,
         alignItems: 'center',
         gap: SET_ROW_GAP,
         borderRadius: '8px',
@@ -539,6 +652,7 @@ function SetRow({
           inputs, and striking through what you're mid-way through typing
           reads as an error state rather than an achievement. */}
       <ButtonBase
+        data-tour="set-number"
         title={conquered ? 'Beaten by your PR' : BADGE_TITLE[setKind(set)]}
         aria-label={`Set ${set.setNumber}: ${BADGE_TITLE[setKind(set)]}`}
         sx={{
@@ -564,6 +678,7 @@ function SetRow({
       </ButtonBase>
 
       <TextField
+        data-tour="set-inputs"
         value={weight}
         onChange={(e) => setWeight(e.target.value)}
         onBlur={() => commit()}
@@ -583,32 +698,42 @@ function SetRow({
         }}
         sx={NUMBER_FIELD_SX}
       />
-      <TextField
-        inputRef={repsRef}
-        value={reps}
-        onChange={(e) => setReps(e.target.value)}
-        onBlur={() => commit()}
-        // A to-failure set can be ticked off without a count; finish
-        // estimates one.
-        placeholder={set.toFailure ? 'reps?' : '0'}
-        size="small"
-        slotProps={{
-          htmlInput: {
-            inputMode: 'numeric',
-            enterKeyHint: 'done',
-            'aria-label': `Set ${set.setNumber} reps`,
-            onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
-              if (e.key === 'Enter') e.currentTarget.blur()
-            },
-            style: { textAlign: 'center' },
-            onFocus: (e: React.FocusEvent<HTMLInputElement>) => e.target.select(),
-          },
-        }}
-        sx={NUMBER_FIELD_SX}
-      />
+      {reps.map((value, i) => {
+        const last = i === reps.length - 1
+        const side = unilateral ? (i === 0 ? ' left' : ' right') : ''
+        return (
+          <TextField
+            key={i}
+            inputRef={i === 0 ? repsRef : rightRef}
+            value={value}
+            onChange={(e) => setReps(reps.map((r, j) => (j === i ? e.target.value : r)))}
+            onBlur={() => commit()}
+            // A to-failure set can be ticked off without a count; finish
+            // estimates one.
+            placeholder={set.toFailure ? (unilateral ? '?' : 'reps?') : '0'}
+            size="small"
+            slotProps={{
+              htmlInput: {
+                inputMode: 'numeric',
+                enterKeyHint: last ? 'done' : 'next',
+                'aria-label': `Set ${set.setNumber}${side} reps`,
+                onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
+                  if (e.key !== 'Enter') return
+                  if (last) e.currentTarget.blur()
+                  else rightRef.current?.focus()
+                },
+                style: { textAlign: 'center' },
+                onFocus: (e: React.FocusEvent<HTMLInputElement>) => e.target.select(),
+              },
+            }}
+            sx={NUMBER_FIELD_SX}
+          />
+        )
+      })}
 
       {/* Done toggle — also commits current weight/reps */}
       <ButtonBase
+        data-tour="set-done"
         aria-label={set.completed ? 'Mark not done' : 'Mark done'}
         sx={{
           justifySelf: 'center',

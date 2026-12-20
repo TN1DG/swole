@@ -218,13 +218,17 @@ export const startFromRoutine = mutation({
       .collect()
 
     for (const entry of entries.sort((a, b) => a.position - b.position)) {
+      const previous = await lastPerformance(ctx, userId, entry.exerciseId)
+      const last = previous?.[0] ? await ctx.db.get(previous[0].workoutExerciseId) : null
+      const unilateral = last?.unilateral ?? false
       const workoutExerciseId = await ctx.db.insert('workoutExercises', {
         workoutId,
         exerciseId: entry.exerciseId,
         position: entry.position,
+        ...(unilateral && { unilateral }),
+        ...(last?.benchAngle !== undefined && { benchAngle: last.benchAngle }),
       })
 
-      const previous = await lastPerformance(ctx, userId, entry.exerciseId)
       for (let i = 0; i < entry.targetSets; i++) {
         // Repeat the last session's numbers; extra sets copy its final set.
         const src = previous ? previous[Math.min(i, previous.length - 1)] : null
@@ -233,6 +237,10 @@ export const startFromRoutine = mutation({
           setNumber: i + 1,
           weightKg: src?.weightKg ?? 0,
           reps: src?.reps ?? 0,
+          ...(unilateral && {
+            repsLeft: src?.repsLeft ?? src?.reps ?? 0,
+            repsRight: src?.repsRight ?? src?.reps ?? 0,
+          }),
           isWarmup: false,
           completed: false,
         })

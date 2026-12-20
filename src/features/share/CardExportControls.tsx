@@ -47,21 +47,33 @@ export function CardOptions<F extends ShareFormat>({
 /** Save to Photos (fewest taps) and Share to… (the OS share sheet). */
 export function CardExportButtons({
   busy,
+  photoLoading = false,
+  error,
   onSave,
   onShare,
 }: {
   busy: boolean
+  /** Saving now would leave the photo out, so wait for it. */
+  photoLoading?: boolean
+  error?: string | null
   onSave: () => void
   onShare: () => void
 }) {
   return (
-    <Box sx={{ mt: 2, display: 'flex', gap: 1 }}>
-      <Button variant="contained" fullWidth disabled={busy} onClick={onSave}>
-        {busy ? 'Rendering…' : 'Save to Photos'}
-      </Button>
-      <Button variant="outlined" color="inherit" fullWidth disabled={busy} onClick={onShare}>
-        Share to…
-      </Button>
-    </Box>
+    <>
+      <Box sx={{ mt: 2, display: 'flex', gap: 1 }}>
+        <Button variant="contained" fullWidth disabled={busy || photoLoading} onClick={onSave}>
+          {busy ? 'Rendering…' : photoLoading ? 'Loading photo…' : 'Save to Photos'}
+        </Button>
+        <Button variant="outlined" color="inherit" fullWidth disabled={busy || photoLoading} onClick={onShare}>
+          Share to…
+        </Button>
+      </Box>
+      {error && (
+        <Typography role="alert" variant="body2" color="error" sx={{ mt: 1 }}>
+          {error}
+        </Typography>
+      )}
+    </>
   )
 }

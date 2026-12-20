@@ -1,6 +1,7 @@
+import { setVolumeKg } from '../../../convex/fitness'
 import type { Id } from '../../../convex/_generated/dataModel'
 
-type SetLike = { weightKg: number; reps: number; isWarmup: boolean; repsEstimated?: boolean }
+type SetLike = { weightKg: number; reps: number; repsLeft?: number; repsRight?: number; isWarmup: boolean; repsEstimated?: boolean }
 type ExerciseEntry = {
   workoutExerciseId: Id<'workoutExercises'>
   exercise: { _id: Id<'exercises'>; name: string }
@@ -14,7 +15,7 @@ type ExerciseEntry = {
 export function computeShareStats(exercises: ExerciseEntry[], prExerciseIds: Id<'exercises'>[]) {
   const prSet = new Set(prExerciseIds)
   const workingSets = exercises.flatMap((e) => e.sets).filter((s) => !s.isWarmup)
-  const volumeKg = workingSets.reduce((sum, s) => sum + s.weightKg * s.reps, 0)
+  const volumeKg = workingSets.reduce((sum, s) => sum + setVolumeKg(s), 0)
   const setCount = exercises.reduce((n, e) => n + e.sets.length, 0)
 
   // Per exercise: set count + heaviest set for the summary line.

@@ -442,9 +442,29 @@ export default defineSchema({
     photoStorageId: v.optional(v.id('_storage')),
     photoWidth: v.optional(v.number()),
     photoHeight: v.optional(v.number()),
+    // Bench incline in degrees, for this exercise in this session.
+    benchAngle: v.optional(v.number()),
+    // Each side counted separately: its sets carry repsLeft/repsRight.
+    unilateral: v.optional(v.boolean()),
   })
     .index('by_workout', ['workoutId'])
     .index('by_exercise', ['exerciseId']),
+
+  // Private comments on an exercise in a workout. See convex/journal.ts.
+  journalEntries: defineTable({
+    ownerId: v.id('users'),
+    workoutId: v.id('workouts'),
+    // May point at a deleted row: finishing drops exercises with no completed
+    // sets but keeps what was written about them.
+    workoutExerciseId: v.id('workoutExercises'),
+    exerciseId: v.id('exercises'),
+    exerciseName: v.string(), // survives a custom exercise being deleted
+    text: v.string(),
+    updatedAt: v.number(),
+  })
+    .index('by_ownerId', ['ownerId'])
+    .index('by_workoutId', ['workoutId'])
+    .index('by_workoutExerciseId', ['workoutExerciseId']),
 
   // A single set: "100 kg x 5 reps".
   sets: defineTable({
@@ -452,6 +472,11 @@ export default defineSchema({
     setNumber: v.number(),
     weightKg: v.number(),
     reps: v.number(),
+    // Set together, on unilateral exercises only. `reps` is then the weaker side
+    // (fitness.ts:weakerSide), so records never credit more than both sides can
+    // do; volume adds the two (fitness.ts:setVolumeKg).
+    repsLeft: v.optional(v.number()),
+    repsRight: v.optional(v.number()),
     isWarmup: v.boolean(),
     completed: v.boolean(),
     // Taken to failure. Reps may be left at 0 ("forgot to count"), in which
@@ -604,7 +629,7 @@ export default defineSchema({
   // once the AI call returns.
   foodLogs: defineTable({
     ownerId: v.id('users'),
-    loggedAt: v.number(), // ms since epoch; grouped into UTC days, same convention as fitness.ts:utcDayIndex
+    loggedAt: v.number(), // ms since epoch; shown by the viewer's local day (nutrition.ts:getDay)
     source: v.union(v.literal('manual'), v.literal('photo')),
     status: v.union(v.literal('pending'), v.literal('complete'), v.literal('failed')),
     // Only while `pending`. Nothing ever displays a food photo, so the blob is
@@ -627,7 +652,7 @@ export default defineSchema({
     .index('by_owner_loggedAt', ['ownerId', 'loggedAt']),
 
   // A reference food with known macros, seeded from convex/foodSeedData.ts
-  // plus the regional lists (see foods.ts:ALL_SEED_FOODS and foods.ts:seed,
+  // plus the regional lists (see foodSeed.ts:ALL_SEED_FOODS and its seed,
   // which only ever adds missing names) so manual logging can search
   // for a food by name instead of typing its macros from scratch — a free
   // alternative to the AI photo-estimate path for common items.
@@ -639,7 +664,7 @@ export default defineSchema({
     carbsG: v.number(),
     fatG: v.number(),
     fiberG: v.number(),
-  }),
+  }).searchIndex('search_name', { searchField: 'name' }),
 
   // Cached best-ever numbers per user+exercise so PR checks are one read.
   personalRecords: defineTable({

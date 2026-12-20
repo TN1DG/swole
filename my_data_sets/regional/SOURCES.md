@@ -10,6 +10,18 @@ than hand-edit those.
 | `egyptian_middle_eastern_food_nutrition.csv` | Kaggle, mohamedmagdyhekal/egyptian-and-middle-eastern-food-nutrition-dataset | CC0 1.0 | per serving |
 | `indonesian_food_nutrition.csv` | Kaggle, anasfikrihanif/indonesian-food-and-drink-nutrition-dataset | CC0 1.0 | per 100 g |
 | `indian_food_nutrition_calories.csv` | Kaggle, shadab80k/indian-food-nutrition-and-calories-dataset | **CC BY-SA 4.0** | per 100 g |
+| `usda_fndds.csv` | USDA FNDDS 2021-2023, https://fdc.nal.usda.gov/download-datasets | Public domain (CC0) | per 100 g, plus a portion |
+| `open_tables_selection.csv` | Mixed: see its `source` column and below | All permit commercial use with credit | per 100 g, plus a portion |
+
+Sources in `open_tables_selection.csv`:
+
+- **UK CoFID 2021**, Public Health England, https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid (Open Government Licence v3.0).
+- **German BLS 4.0**, Max Rubner-Institut, https://blsdb.de (CC BY 4.0).
+- **AUSNUT 2023**, Food Standards Australia New Zealand (CC BY 4.0).
+- **ANSES-Ciqual 2020**, https://ciqual.anses.fr (Licence Ouverte / Open Licence, per ANSES; the Kaggle copy's "CC BY 4.0" is the uploader's label). Names translated from French.
+- **PMC5615295**: plantain dishes of Cote d'Ivoire, *Foods* 2017, 6, 83 (CC BY 4.0). Published on a dry-matter basis; converted to fresh weight with the paper's own dry matter (roasted plantain 44.5%). Portions are the paper's serving sizes.
+- **PMC5011377**: four Cameroonian dishes (CC BY 4.0).
+- **PMC12641437**: Saudi dishes (CC BY 4.0). Eleven of 25 were dropped because their protein, carbs, fat and water don't add up to roughly 100 g.
 
 ## Notes
 
@@ -27,3 +39,13 @@ than hand-edit those.
   (same problem), a Thai dataset (licence unknown), the two "Nigerian Foods"
   datasets (no nutrient values), and the FAO/INFOODS West African Food
   Composition Table 2019 (CC BY-NC-SA 3.0 IGO, non-commercial only).
+- **USDA**: baby food, formula and entries that don't say what they are were
+  dropped, and so was "Falafel" (514 kcal/100 g, against 183-333 elsewhere). The
+  portion is the household measure closest to the amount USDA assumes when
+  someone doesn't say how much they ate.
+- **Waiting on a decision**: Singapore's SG FoodID (hawker food: laksa, nasi lemak,
+  chicken rice). Commercial use is allowed, but its terms make the user indemnify
+  Singapore's Health Promotion Board. The Kaggle copy's "CC0" label is wrong.
+- **Known gaps**: East African (ugali, sukuma wiki, doro wat) and Southern African
+  (pap, bobotie) dishes, suya, moi moi, akara, waakye, banku, nasi
+  lemak, sinigang and lumpia. No openly licensed source used so far has them.

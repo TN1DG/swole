@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from 'convex/react'
 import { Box, Button, Typography } from '@mui/material'
@@ -11,7 +11,10 @@ import { cardFileName, isRectFormat, SHARE_FORMAT_OPTIONS, type ShareFormat } fr
 import { RectCard } from './RectCard'
 import { computeShareStats } from './shareStats'
 import { useCoverBlob } from './useCoverBlob'
+import { blobToDataUrl } from '../../lib/blobToDataUrl'
 import { formatShortDate } from '../../lib/dates'
+import { errorMessage } from '../../lib/errors'
+import { optimizeImage } from '../../lib/optimizeImage'
 import { CardExportButtons, CardOptions } from './CardExportControls'
 import { GlassTile } from '../../components/GlassTile'
 import { BackIcon, CameraIcon, ImageIcon } from '../../components/icons'
@@ -24,28 +27,35 @@ export function SharePage() {
   })
 
   const [format, setFormat] = useState<ShareFormat>('portrait')
-  const { frameRef, busy, share, save } = useCardExport(cardFileName(detail?.name ?? 'workout', format))
+  const { frameRef, busy, error: exportError, share, save } = useCardExport(cardFileName(detail?.name ?? 'workout', format))
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const galleryInputRef = useRef<HTMLInputElement>(null)
 
   // Undefined until you choose: the workout's own cover photo. Null is "no photo".
   const [picked, setPicked] = useState<string | null | undefined>(undefined)
-  const cover = useCoverBlob(detail?.exercises.find((e) => e.photo)?.photo)
+  const { cover, loading: coverLoading, failed: coverFailed } = useCoverBlob(
+    detail?.exercises.find((e) => e.photo)?.photo,
+  )
+  const [processing, setProcessing] = useState(false)
+  const [photoError, setPhotoError] = useState<string | null>(null)
   const photoUrl = picked === undefined ? (cover?.url ?? null) : picked
   const [variant, setVariant] = useState<CardVariant>('card')
 
-  // Release the previous photo's memory when replaced / on unmount.
-  useEffect(() => {
-    return () => {
-      if (picked) URL.revokeObjectURL(picked)
-    }
-  }, [picked])
-
-  function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+  // Shrunk first: a full-size phone photo is too heavy to embed in the export
+  // reliably. A data: URL rather than blob:, for the reason in useCoverBlob.
+  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
-    if (!file) return
-    setPicked(URL.createObjectURL(file))
     e.target.value = '' // allow re-picking the same file
+    if (!file) return
+    setPhotoError(null)
+    setProcessing(true)
+    try {
+      setPicked(await blobToDataUrl((await optimizeImage(file, 'post')).blob))
+    } catch (err) {
+      setPhotoError(errorMessage(err, 'Could not read that photo.'))
+    } finally {
+      setProcessing(false)
+    }
   }
 
   if (detail === undefined)
@@ -78,10 +88,17 @@ export function SharePage() {
         type="file"
         accept="image/*"
         capture="environment"
-        onChange={handleFile}
+        onChange={(e: React.ChangeEvent<HTMLInputElement>) => void handleFile(e)}
         sx={{ display: 'none' }}
       />
-      <Box component="input" ref={galleryInputRef} type="file" accept="image/*" onChange={handleFile} sx={{ display: 'none' }} />
+      <Box
+        component="input"
+        ref={galleryInputRef}
+        type="file"
+        accept="image/*"
+        onChange={(e: React.ChangeEvent<HTMLInputElement>) => void handleFile(e)}
+        sx={{ display: 'none' }}
+      />
 
       {/* The exportable preview. The checkerboard is on this wrapper, which
           sits OUTSIDE frameRef and so never reaches the PNG — without it a
@@ -114,7 +131,17 @@ export function SharePage() {
         )}
       </Box>
 
-      <CardExportButtons busy={busy} onSave={() => void save()} onShare={() => void share()} />
+      <CardExportButtons
+        busy={busy}
+        photoLoading={processing || (picked === undefined && coverLoading)}
+        error={
+          exportError ??
+          photoError ??
+          (picked === undefined && coverFailed ? "Couldn't load your workout photo, so it isn't on this card." : null)
+        }
+        onSave={() => void save()}
+        onShare={() => void share()}
+      />
 
       <Typography variant="overline" color="text.secondary" component="h2" sx={{ display: 'block', mt: 3 }}>
         Photo and style

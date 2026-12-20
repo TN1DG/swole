@@ -19,6 +19,13 @@ export type Release = {
   changes: string[]
 }
 
+/**
+ * When the first-visit guide shipped (release 1.8.0). Accounts made after it get
+ * the guide; older ones get the popup below instead. SET THIS TO THE REAL DATE
+ * when promoting to main, or accounts made in between get neither.
+ */
+export const GUIDE_RELEASED_AT = Date.UTC(2026, 11, 20)
+
 // Newest first.
 //
 // Typed as a non-empty tuple so `CURRENT_RELEASE` below is a `Release` rather
@@ -26,6 +33,23 @@ export type Release = {
 // deleting the last one would be meaningless, so the invariant belongs in the
 // type instead of being re-checked at every use.
 export const RELEASES: [Release, ...Release[]] = [
+  {
+    version: '1.8.0',
+    releasedAt: GUIDE_RELEASED_AT,
+    summary: 'More detail for every exercise, a private journal, and saved pictures that include your photo.',
+    changes: [
+      'Comment on any exercise during or after a workout. Only you can see comments, and they all collect in your new Workout Journal, under Profile.',
+      'Your comments come back when you need them: next time you do that exercise, what you wrote is at the top of it.',
+      'Faster food logging: add your usual foods in one tap, copy a previous day, or quick add a rough number. Tap an entry to fix it, and undo if you slip.',
+      'Thousands more foods, including grilled plantain (boli), fried plantain (dodo), tagines, callaloo, injera, pho and bibimbap. Search also shows the closest foods when there’s no exact match.',
+      'Nutrition now shows what you have left today and your last 7 days. Tap a day to fill in what you missed.',
+      'Fixed: your food diary now starts a new day at your own midnight.',
+      'Training one side at a time? Tap L/R Unilateral on an exercise to log left and right reps. Both sides count toward your volume, and your weaker side sets your records.',
+      'Incline exercises now have a bench angle.',
+      'Fixed: pictures saved from Share as Photo were missing your workout photo.',
+      'New here, or want a refresher? Profile → How to use Swole walks you through the app.',
+    ],
+  },
   {
     version: '1.7.0',
     releasedAt: Date.UTC(2026, 11, 4),

@@ -1,74 +1,92 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api, internal } from './_generated/api'
-import { asUser, createBackend, createUser } from './test.helpers'
-import { ALL_SEED_FOODS } from './foods'
+import { asUser, createBackend, createUser, type T } from './test.helpers'
+import { ALL_SEED_FOODS } from './foodSeed'
 
-describe('foods.seed', () => {
-  it('inserts the seed data', async () => {
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+async function seedAll(t: T) {
+  const result = await t.mutation(internal.foodSeed.seed, {})
+  await t.finishAllScheduledFunctions(vi.runAllTimers)
+  return result
+}
+
+describe('foodSeed.seed', () => {
+  // A deployment seeded before a batch of foods was added must still get them.
+  it('adds every missing food across batches, keeps existing rows, then does nothing', async () => {
     const t = createBackend()
+    const keptId = await t.run(async (ctx) => ctx.db.insert('foodDatabase', ALL_SEED_FOODS[0]!))
 
-    const result = await t.mutation(internal.foods.seed, {})
+    expect(await seedAll(t)).toBe(`Seeding ${ALL_SEED_FOODS.length - 1} foods.`)
 
-    expect(result).toBe(`Seeded ${ALL_SEED_FOODS.length} foods.`)
-  })
-
-  it('is idempotent — a second call is a no-op', async () => {
-    const t = createBackend()
-
-    await t.mutation(internal.foods.seed, {})
-    const second = await t.mutation(internal.foods.seed, {})
-
-    expect(second).toBe('Already seeded — skipped.')
-  })
-
-  // A deployment seeded before the regional foods existed must still get them.
-  it('adds only the foods that are missing, keeping existing rows', async () => {
-    const t = createBackend()
-    const keptId = await t.run(async (ctx) =>
-      ctx.db.insert('foodDatabase', ALL_SEED_FOODS[0]!),
-    )
-
-    const result = await t.mutation(internal.foods.seed, {})
-
-    expect(result).toBe(`Seeded ${ALL_SEED_FOODS.length - 1} foods.`)
     const rows = await t.run(async (ctx) => ctx.db.query('foodDatabase').collect())
     expect(rows).toHaveLength(ALL_SEED_FOODS.length)
     expect(rows.some((r) => r._id === keptId)).toBe(true)
+    expect(await seedAll(t)).toBe('Already seeded — skipped.')
   })
 
-  it('has no duplicate names across the original and regional lists', () => {
+  it('has no duplicate names', () => {
     const names = ALL_SEED_FOODS.map((f) => f.name.toLowerCase())
     expect(new Set(names).size).toBe(names.length)
   })
 
-  it('includes the African, Caribbean and Asian additions', () => {
-    const names = new Set(ALL_SEED_FOODS.map((f) => f.name))
-    for (const name of ['Jollof Rice (100g)', 'Egusi Stew (100g)', 'Ackee and Saltfish (100g)', 'Koshari (1 serving)', 'Butter Chicken (100g)']) {
-      expect(names).toContain(name)
+  it('includes foods from across the diaspora', () => {
+    const names = ALL_SEED_FOODS.map((f) => f.name.toLowerCase())
+    for (const word of [
+      'boli', 'dodo', 'jollof', 'egusi', 'injera', 'tagine', 'callaloo', 'ackee', 'koshari',
+      'moussaka', 'lahmacun', 'butter chicken', 'pho', 'bibimbap', 'pad thai', 'adobo',
+    ]) {
+      expect(names.some((n) => n.includes(word)), word).toBe(true)
     }
   })
 })
 
-describe('foods.list', () => {
-  it('returns the seeded foods to a signed-in user', async () => {
+describe('foods.search', () => {
+  async function withFoods(...names: string[]) {
     const t = createBackend()
-    await t.mutation(internal.foods.seed, {})
-    const user = asUser(t, await createUser(t, 'alice'))
-
-    const foods = await user.query(api.foods.list, {})
-
-    expect(foods).toHaveLength(ALL_SEED_FOODS.length)
-    expect(foods[0]).toMatchObject({
-      name: expect.any(String),
-      calories: expect.any(Number),
-      proteinG: expect.any(Number),
+    await t.run(async (ctx) => {
+      for (const name of names) await ctx.db.insert('foodDatabase', { ...ALL_SEED_FOODS[0]!, name })
     })
+    const user = asUser(t, await createUser(t, 'alice'))
+    return async (text: string) => {
+      const { exact, foods } = await user.query(api.foods.search, { text })
+      return { exact, names: foods.map((f) => f.name) }
+    }
+  }
+
+  it('puts foods with every word first, whatever their order', async () => {
+    const search = await withFoods('Plantain chips', 'Grilled plantain', 'Grilled halloumi')
+    const { exact, names } = await search('plantains grilled')
+    expect(exact).toBe(true)
+    expect(names[0]).toBe('Grilled plantain')
+  })
+
+  it('still offers the closest foods when nothing has every word', async () => {
+    const search = await withFoods('Plantain chips', 'Banana')
+    expect(await search('grilled plantain')).toEqual({ exact: false, names: ['Plantain chips'] })
+  })
+
+  it('puts a whole word ahead of one that only starts the same', async () => {
+    const search = await withFoods('Dodol', 'Fried plantain, dodo')
+    expect((await search('dodo')).names).toEqual(['Fried plantain, dodo', 'Dodol'])
+  })
+
+  it('finds a half-typed word, and nothing for no words', async () => {
+    const search = await withFoods('Plantain chips', 'Hummus')
+    expect((await search('plant')).names).toEqual(['Plantain chips'])
+    expect((await search('hummus')).names).toEqual(['Hummus'])
+    expect((await search(' , ')).names).toEqual([])
   })
 
   it('returns nothing when signed out', async () => {
     const t = createBackend()
-    await t.mutation(internal.foods.seed, {})
-
+    await t.run(async (ctx) => ctx.db.insert('foodDatabase', ALL_SEED_FOODS[0]!))
+    expect((await t.query(api.foods.search, { text: ALL_SEED_FOODS[0]!.name })).foods).toEqual([])
     expect(await t.query(api.foods.list, {})).toEqual([])
   })
 })

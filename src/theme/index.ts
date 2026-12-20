@@ -64,6 +64,10 @@ export const buildTheme = (preset: ThemePreset) => createTheme({
         'input, select, textarea, button': { fontSize: '16px' },
       },
     },
+    MuiButtonBase: {
+      // Buttons don't inherit the page's font by themselves; WebKit shows serif.
+      styleOverrides: { root: { fontFamily: 'inherit' } },
+    },
     MuiTypography: {
       // h4 is how every page titles itself, so it's the page's one h1.
       defaultProps: { variantMapping: { h4: 'h1', h5: 'h2', h6: 'h3' } },
