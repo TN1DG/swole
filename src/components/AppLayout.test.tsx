@@ -26,6 +26,8 @@ vi.mock('convex/react', async () => {
 vi.mock('./NotificationsBanner', () => ({ NotificationsBanner: () => null }))
 vi.mock('../features/releases/WhatsNewDialog', () => ({ WhatsNewGate: () => null }))
 
+vi.mock('../features/tour/AppTour', () => ({ AppTour: () => null }))
+
 const { AppLayout } = await import('./AppLayout')
 
 function renderLayout() {

@@ -29,6 +29,25 @@ export function epley1rm(weightKg: number, reps: number): number {
   return weightKg * (1 + reps / 30)
 }
 
+// A unilateral set's reps for records: the weaker side, or the only one done.
+export function weakerSide(left: number, right: number): number {
+  return left > 0 && right > 0 ? Math.min(left, right) : Math.max(left, right)
+}
+
+/** Weight moved by one set. A unilateral set counts both sides. */
+export function setVolumeKg(set: {
+  weightKg: number
+  reps: number
+  repsLeft?: number
+  repsRight?: number
+}): number {
+  const reps =
+    set.repsLeft !== undefined || set.repsRight !== undefined
+      ? (set.repsLeft ?? 0) + (set.repsRight ?? 0)
+      : set.reps
+  return set.weightKg * reps
+}
+
 // Does this set beat the stored record? No record yet = automatic first PR.
 export function beatsRecord(
   weightKg: number,

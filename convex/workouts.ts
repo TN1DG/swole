@@ -2,7 +2,7 @@ import { v, ConvexError } from 'convex/values'
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/server'
 import type { Doc, Id } from './_generated/dataModel'
-import { AUTO_WORKOUT_NAME, beatsRecord, epley1rm, nameFromMuscles, utcWeekIndex } from './fitness'
+import { AUTO_WORKOUT_NAME, beatsRecord, epley1rm, nameFromMuscles, setVolumeKg, utcWeekIndex, weakerSide } from './fitness'
 import { assertRange, cleanName, LIMITS } from './validation'
 import { reconcileWeek } from './points'
 import { requireWriter } from './rateLimiter'
@@ -10,6 +10,7 @@ import { getOrCreateProfile } from './profiles'
 import { lastPerformance } from './routines'
 import { alertFriendsOnFirstSet, retireAlerts } from './trainingAlerts'
 import { deleteWorkoutExercise, photoOf } from './workoutPhotos'
+import { deleteExerciseComment, deleteWorkoutComments } from './journal'
 
 // ---------- shared ownership helpers ----------
 // Every mutation walks up to the workout and checks it belongs to the caller.
@@ -92,6 +93,8 @@ export const getActive = query({
         exercise: (await ctx.db.get(we.exerciseId))!,
         sets: await setsOf(ctx, we._id),
         photo: await photoOf(ctx, we),
+        benchAngle: we.benchAngle,
+        unilateral: we.unilateral ?? false,
       })),
     )
 
@@ -193,7 +196,7 @@ export const addExercise = mutation({
 export const addSet = mutation({
   args: { workoutExerciseId: v.id('workoutExercises') },
   handler: async (ctx, args) => {
-    await getOwnedWorkoutExercise(ctx, args.workoutExerciseId)
+    const { workoutExercise } = await getOwnedWorkoutExercise(ctx, args.workoutExerciseId)
     const sets = await setsOf(ctx, args.workoutExerciseId)
     if (sets.length >= LIMITS.setsPerExercise) {
       throw new Error(`Max ${LIMITS.setsPerExercise} sets per exercise`)
@@ -204,6 +207,10 @@ export const addSet = mutation({
       setNumber: (last?.setNumber ?? 0) + 1,
       weightKg: last?.weightKg ?? 0,
       reps: last?.reps ?? 0,
+      ...(workoutExercise.unilateral && {
+        repsLeft: last?.repsLeft ?? last?.reps ?? 0,
+        repsRight: last?.repsRight ?? last?.reps ?? 0,
+      }),
       isWarmup: false,
       completed: false,
     })
@@ -215,12 +222,15 @@ export const updateSet = mutation({
     setId: v.id('sets'),
     weightKg: v.optional(v.number()),
     reps: v.optional(v.number()),
+    // Unilateral exercises send these two instead of `reps`.
+    repsLeft: v.optional(v.number()),
+    repsRight: v.optional(v.number()),
     completed: v.optional(v.boolean()),
     isWarmup: v.optional(v.boolean()),
     toFailure: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const { set, workout } = await getOwnedSet(ctx, args.setId)
+    const { set, workout, workoutExercise } = await getOwnedSet(ctx, args.setId)
     if (args.isWarmup === true && args.toFailure === true) {
       throw new Error('A set cannot be both a warm-up and to failure')
     }
@@ -229,9 +239,16 @@ export const updateSet = mutation({
     if (args.weightKg !== undefined) {
       patch.weightKg = assertRange(args.weightKg, 0, LIMITS.weightKg, 'Weight')
     }
-    if (args.reps !== undefined) {
-      patch.reps = Math.round(assertRange(args.reps, 0, LIMITS.reps, 'Reps'))
+    if (args.reps !== undefined || args.repsLeft !== undefined || args.repsRight !== undefined) {
+      const clean = (n: number) => Math.round(assertRange(n, 0, LIMITS.reps, 'Reps'))
+      const left = clean(args.repsLeft ?? args.reps ?? set.repsLeft ?? 0)
+      const right = clean(args.repsRight ?? args.reps ?? set.repsRight ?? 0)
+      patch.reps = weakerSide(left, right)
       patch.repsEstimated = undefined
+      // Decided by the exercise, not by what was sent: a save can still be in
+      // flight, in the old shape, when the exercise is switched over.
+      patch.repsLeft = workoutExercise.unilateral ? left : undefined
+      patch.repsRight = workoutExercise.unilateral ? right : undefined
     }
     if (args.completed !== undefined) patch.completed = args.completed
     // Warm-up and to-failure are mutually exclusive: turning one on turns the
@@ -246,6 +263,35 @@ export const updateSet = mutation({
     }
     await ctx.db.patch(args.setId, patch)
     if (args.completed === true && !set.completed) await alertFriendsOnFirstSet(ctx, workout)
+  },
+})
+
+/** Switches an exercise between one reps count and a left and right one. */
+export const setUnilateral = mutation({
+  args: { workoutExerciseId: v.id('workoutExercises'), unilateral: v.boolean() },
+  handler: async (ctx, args) => {
+    const { workoutExercise } = await getOwnedWorkoutExercise(ctx, args.workoutExerciseId)
+    if ((workoutExercise.unilateral ?? false) === args.unilateral) return
+    await ctx.db.patch(workoutExercise._id, { unilateral: args.unilateral || undefined })
+    // `reps` already holds the weaker side, so switching back only drops the two.
+    for (const s of await setsOf(ctx, workoutExercise._id)) {
+      const side = args.unilateral ? s.reps : undefined
+      await ctx.db.patch(s._id, { repsLeft: side, repsRight: side })
+    }
+  },
+})
+
+/** Null clears it. */
+export const setBenchAngle = mutation({
+  args: { workoutExerciseId: v.id('workoutExercises'), angle: v.union(v.number(), v.null()) },
+  handler: async (ctx, args) => {
+    const { workoutExercise } = await getOwnedWorkoutExercise(ctx, args.workoutExerciseId)
+    await ctx.db.patch(workoutExercise._id, {
+      benchAngle:
+        args.angle === null
+          ? undefined
+          : Math.round(assertRange(args.angle, 0, LIMITS.benchAngle, 'Bench angle')),
+    })
   },
 })
 
@@ -297,6 +343,7 @@ export const removeExercise = mutation({
       await ctx.db.delete(s._id)
     }
     await deleteWorkoutExercise(ctx, workoutExercise)
+    await deleteExerciseComment(ctx, args.workoutExerciseId)
 
     const rest = await exercisesOf(ctx, workoutExercise.workoutId)
     for (const we of rest) {
@@ -318,6 +365,7 @@ export const cancel = mutation({
       for (const s of await setsOf(ctx, we._id)) await ctx.db.delete(s._id)
       await deleteWorkoutExercise(ctx, we)
     }
+    await deleteWorkoutComments(ctx, args.workoutId)
     await ctx.db.delete(args.workoutId)
     await retireAlerts(ctx, workout)
   },
@@ -368,6 +416,7 @@ export const finish = mutation({
       }
       const completed = sets.filter((s) => s.completed)
       if (completed.length === 0) {
+        // Its comment stays: "skipped, shoulder sore" is worth keeping.
         await deleteWorkoutExercise(ctx, we)
         continue
       }
@@ -389,14 +438,16 @@ export const finish = mutation({
           if (estimate > 0) {
             s.reps = estimate
             s.repsEstimated = true
-            await ctx.db.patch(s._id, { reps: estimate, repsEstimated: true })
+            const sides = we.unilateral ? { repsLeft: estimate, repsRight: estimate } : {}
+            Object.assign(s, sides)
+            await ctx.db.patch(s._id, { reps: estimate, repsEstimated: true, ...sides })
           }
         }
       }
 
       // Warm-ups don't count toward volume or records.
       const working = completed.filter((s) => !s.isWarmup && s.weightKg > 0 && s.reps > 0)
-      totalVolumeKg += working.reduce((sum, s) => sum + s.weightKg * s.reps, 0)
+      totalVolumeKg += working.reduce((sum, s) => sum + setVolumeKg(s), 0)
       // ...and an estimated rep count is a guess, so it can't set a record.
       const recordable = working.filter((s) => !s.repsEstimated)
       if (recordable.length === 0) continue
@@ -447,6 +498,7 @@ export const finish = mutation({
 
     // Nothing completed at all -> discard the whole workout.
     if (exerciseCount === 0) {
+      await deleteWorkoutComments(ctx, args.workoutId)
       await ctx.db.delete(args.workoutId)
       return { discarded: true as const }
     }

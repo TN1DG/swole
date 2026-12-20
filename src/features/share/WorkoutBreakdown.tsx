@@ -1,13 +1,14 @@
 import { Box, Typography } from '@mui/material'
 import { formatDuration } from '../../../convex/fitness'
 import { useWeightUnit } from '../../lib/useWeightUnit'
+import { repsText } from '../workouts/setDisplay'
 import { BarbellIcon, StopwatchIcon, TrophyIcon } from '../../components/icons'
 
 type Line = {
   id: string
   name: string
   setCount: number
-  top: { weightKg: number; reps: number } | undefined
+  top: { weightKg: number; reps: number; repsLeft?: number; repsRight?: number } | undefined
   isPr: boolean
 }
 
@@ -59,7 +60,7 @@ export function WorkoutBreakdown({
             </Typography>
             {line.top && line.top.weightKg > 0 && (
               <Typography sx={{ fontSize: '0.875rem', color: 'rgb(255 255 255 / 0.8)' }}>
-                {formatWeightWithUnit(line.top.weightKg)} × {line.top.reps}
+                {formatWeightWithUnit(line.top.weightKg)} × {repsText(line.top)}
               </Typography>
             )}
           </Box>

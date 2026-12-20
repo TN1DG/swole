@@ -4,7 +4,8 @@ import { getAuthUserId } from '@convex-dev/auth/server'
 import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/server'
 import { requireWriter } from './rateLimiter'
 import type { Doc, Id } from './_generated/dataModel'
-import { beatsRecord, epley1rm } from './fitness'
+import { beatsRecord, epley1rm, setVolumeKg } from './fitness'
+import { deleteWorkoutComments } from './journal'
 import { reconcileWeek } from './points'
 import { coverOf, deleteWorkoutExercise, photoOf } from './workoutPhotos'
 
@@ -37,7 +38,7 @@ export async function summarizeWorkout(ctx: QueryCtx | MutationCtx, workout: Doc
       .collect()
     const exercise = await ctx.db.get(we.exerciseId)
     setCount += sets.length
-    totalVolumeKg += workingSets(sets).reduce((sum, s) => sum + s.weightKg * s.reps, 0)
+    totalVolumeKg += workingSets(sets).reduce((sum, s) => sum + setVolumeKg(s), 0)
     exercises.push({ name: exercise?.name ?? '?', setCount: sets.length })
   }
 
@@ -135,6 +136,8 @@ export async function getWorkoutExercises(ctx: QueryCtx | MutationCtx, workoutId
           exercise: (await ctx.db.get(we.exerciseId))!,
           sets: sets.sort((a, b) => a.setNumber - b.setNumber),
           photo: await photoOf(ctx, we),
+          benchAngle: we.benchAngle,
+          unilateral: we.unilateral ?? false,
         }
       }),
   )
@@ -250,7 +253,7 @@ export const exerciseHistory = query({
           .collect()
         for (const s of workingSets(sets)) {
           setCount++
-          volumeKg += s.weightKg * s.reps
+          volumeKg += setVolumeKg(s)
           // Estimated reps (to-failure sets logged without a count) add
           // volume but stay out of the top set and e1RM, like records.
           if (s.repsEstimated) continue
@@ -374,6 +377,7 @@ export const deleteWorkout = mutation({
       for (const s of sets) await ctx.db.delete(s._id)
       await deleteWorkoutExercise(ctx, we)
     }
+    await deleteWorkoutComments(ctx, args.workoutId)
     await ctx.db.delete(args.workoutId)
 
     // Claw the points back. Without this, delete-and-relog is a points

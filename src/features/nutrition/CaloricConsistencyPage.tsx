@@ -1,67 +1,84 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery } from 'convex/react'
-import { Box, Button, Collapse, IconButton, Link as MuiLink, TextField, Typography } from '@mui/material'
-import { api } from '../../../convex/_generated/api'
 import {
-  caloriesFromMacros,
+  Box,
+  Button,
+  ButtonBase,
+  Collapse,
+  IconButton,
+  Link as MuiLink,
+  Portal,
+  Snackbar,
+  Typography,
+} from '@mui/material'
+import { api } from '../../../convex/_generated/api'
+import type { Id } from '../../../convex/_generated/dataModel'
+import {
   goalCalories,
   mifflinStJeorBmr,
   resolveCalorieTarget,
   resolveMacroTargets,
   tdee,
 } from '../../../convex/fitness'
-import { errorMessage } from '../../lib/errors'
+import { LIMITS } from '../../../convex/validation'
 import { GlassTile } from '../../components/GlassTile'
 import { FirstVisitTip } from '../../components/FirstVisitTip'
-import { NutrientProgress } from './NutrientProgress'
-import { FoodSearch } from './FoodSearch'
-import { formatServings } from './servings'
+import { LoadingPage, LoadingRows } from '../../components/LoadingRows'
 import { CalorieTargetDialog } from './CalorieTargetDialog'
-import { LoadingPage } from '../../components/LoadingRows'
+import { CopyDayDialog } from './CopyDayDialog'
+import { addDays, dayLabel, onDay, startOfDay, useCurrentHour } from './days'
+import { DayTotals } from './DayTotals'
+import { EditEntryDialog, type FoodEntry } from './EditEntryDialog'
+import { FoodSearch } from './FoodSearch'
+import { FoodSources } from './FoodSources'
+import { ManualEntryForm } from './ManualEntryForm'
+import { entryName } from './servings'
+import { WeekStrip } from './WeekStrip'
 
-type FoodFields = { calories: string; proteinG: string; carbsG: string; fatG: string; fiberG: string }
-const EMPTY_FIELDS: FoodFields = { calories: '', proteinG: '', carbsG: '', fatG: '', fiberG: '' }
+const EMPTY_TOTALS = { calories: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0 }
 
-// The Nutrition tab. Falls back to `nutritionGoal ?? 'maintain'` when the
-// user hasn't picked a goal on the Stats page yet (see StatsPage.tsx:
-// handleSelectGoal), so it works fine reached directly from the nav rather
-// than only via a goal card. Shows today's food-intake stats against that
-// goal, and the ways to log a new item: search the food database and pick a
-// number of servings (the main path), or enter a named item by hand (the
-// calorie count follows from the macros unless you type your own).
+// The Nutrition tab: the week, the chosen day against its targets, then ways to
+// log, fastest first (search and your usuals, a previous day, a rough quick add).
+// Falls back to `nutritionGoal ?? 'maintain'` when the user hasn't picked a goal
+// on the Stats page yet (see StatsPage.tsx:handleSelectGoal).
 //
 // The photo-estimate path (convex/nutrition.ts) has no entry point here until
 // it's connected: the backend is intact, only the button was removed.
 export function CaloricConsistencyPage() {
+  const hour = useCurrentHour()
+  const todayStart = startOfDay(hour)
+  const days = Array.from({ length: LIMITS.foodBackdateDays }, (_, i) =>
+    addDays(todayStart, i - LIMITS.foodBackdateDays + 1),
+  )
+  // Null follows today, including past midnight.
+  const [pickedDay, setPickedDay] = useState<number | null>(null)
+  const day = pickedDay !== null && days.includes(pickedDay) ? pickedDay : todayStart
+  const isToday = day === todayStart
+  const previousDay = addDays(day, -1)
+
   const profile = useQuery(api.profiles.getMine)
-  const today = useQuery(api.nutrition.getToday)
+  const current = useQuery(api.nutrition.getDay, { start: day, end: addDays(day, 1) })
+  const previous = useQuery(api.nutrition.getDay, { start: previousDay, end: day })
+  const week = useQuery(api.nutrition.getWeek, { boundaries: [...days, addDays(todayStart, 1)] })
+  const usuals = useQuery(api.nutrition.usuals, { now: hour })
+  const logFood = useMutation(api.nutrition.logFood)
   const logManualEntry = useMutation(api.nutrition.logManualEntry)
+  const logAgain = useMutation(api.nutrition.logAgain)
   const deleteEntry = useMutation(api.nutrition.deleteEntry)
 
-  const [fields, setFields] = useState<FoodFields>(EMPTY_FIELDS)
-  const [description, setDescription] = useState('')
   const [manualOpen, setManualOpen] = useState(false)
+  // Remounts the manual form, emptying it.
+  const [manualKey, setManualKey] = useState(0)
+  const [copying, setCopying] = useState(false)
+  const [editing, setEditing] = useState<FoodEntry | null>(null)
   const [editingTarget, setEditingTarget] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [noticeOpen, setNoticeOpen] = useState(false)
+  const [notice, setNotice] = useState<{ message: string; undo?: () => Promise<unknown> }>({ message: '' })
 
-  const setField = (key: keyof FoodFields, value: string) =>
-    setFields((prev) => ({ ...prev, [key]: value }))
-
-  // The calories the macros currently add up to — shown under the Calories
-  // field as its placeholder, and saved as-is when the user leaves that field
-  // blank. `null` until at least one macro is entered, so we don't flash "0".
-  const macroCalories = useMemo(() => {
-    const p = Number(fields.proteinG)
-    const c = Number(fields.carbsG)
-    const f = Number(fields.fatG)
-    if (!fields.proteinG.trim() && !fields.carbsG.trim() && !fields.fatG.trim()) return null
-    if (Number.isNaN(p) || Number.isNaN(c) || Number.isNaN(f)) return null
-    return caloriesFromMacros(p || 0, c || 0, f || 0)
-  }, [fields.proteinG, fields.carbsG, fields.fatG])
-
-  if (profile === undefined || today === undefined) {
+  // The week already has every day's totals, so switching days doesn't blank them.
+  const totals = current?.totals ?? week?.find((d) => d.start === day)
+  if (profile === undefined || (totals === undefined && week === undefined)) {
     return (
       <LoadingPage />
     )
@@ -102,32 +119,42 @@ export function CaloricConsistencyPage() {
     profile.calorieTargetOverride != null ? profile.macroTargetOverride : null,
   )
 
-  async function handleLogManual(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    setError(null)
-    if (Object.values(fields).every((v) => v.trim() === '')) {
-      setError('Enter at least one value')
+  const label = dayLabel(day, todayStart)
+  const copyFrom = `Copy from ${isToday ? 'yesterday' : dayLabel(previousDay, todayStart)}`
+  const copyable = (previous?.entries ?? []).filter((e) => e.status === 'complete')
+  const loggedAt = () => (isToday ? undefined : onDay(Date.now(), day))
+
+  function notify(message: string, undo?: () => Promise<unknown>) {
+    setNotice({ message, undo })
+    setNoticeOpen(true)
+  }
+
+  function announceLogged(name: string, ids: Id<'foodLogs'>[]) {
+    notify(`Added ${name}${isToday ? '' : ` to ${label}`}`, () =>
+      Promise.all(ids.map((foodLogId) => deleteEntry({ foodLogId }))),
+    )
+  }
+
+  async function remove(entry: FoodEntry) {
+    try {
+      await deleteEntry({ foodLogId: entry._id })
+    } catch {
+      notify("Couldn't remove that. Try again.")
       return
     }
-    setSaving(true)
-    try {
-      // Calories left blank is intentional — logManualEntry fills it in from
-      // the macros (4/4/9). Only send a number when the user typed their own.
-      await logManualEntry({
-        description: description.trim() || undefined,
-        calories: fields.calories.trim() ? Number(fields.calories) : undefined,
-        proteinG: fields.proteinG.trim() ? Number(fields.proteinG) : undefined,
-        carbsG: fields.carbsG.trim() ? Number(fields.carbsG) : undefined,
-        fatG: fields.fatG.trim() ? Number(fields.fatG) : undefined,
-        fiberG: fields.fiberG.trim() ? Number(fields.fiberG) : undefined,
-      })
-      setFields(EMPTY_FIELDS)
-      setDescription('')
-    } catch (err) {
-      setError(errorMessage(err, 'Could not log that.'))
-    } finally {
-      setSaving(false)
-    }
+    const restore = () =>
+      entry.foodId && entry.servings !== null
+        ? logFood({ foodId: entry.foodId, servings: entry.servings, loggedAt: entry.loggedAt })
+        : logManualEntry({
+            description: entry.description ?? undefined,
+            calories: entry.calories ?? undefined,
+            proteinG: entry.proteinG ?? undefined,
+            carbsG: entry.carbsG ?? undefined,
+            fatG: entry.fatG ?? undefined,
+            fiberG: entry.fiberG ?? undefined,
+            loggedAt: entry.loggedAt,
+          })
+    notify(`Removed ${entryName(entry)}`, entry.status === 'complete' ? restore : undefined)
   }
 
   return (
@@ -137,7 +164,7 @@ export function CaloricConsistencyPage() {
       </Typography>
       <FirstVisitTip tabKey="nutrition" />
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-        Today, against your {goal} goal ·{' '}
+        {label}, against your {goal} goal ·{' '}
         <MuiLink component={Link} to="/stats" color="primary.main">
           Edit stats
         </MuiLink>
@@ -156,22 +183,22 @@ export function CaloricConsistencyPage() {
         </GlassTile>
       )}
 
-      <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <NutrientProgress
-          label="Calories"
-          unit="kcal"
-          consumed={today.totals.calories}
-          target={targetCalories}
-          note={hasCustomTarget ? 'Custom target' : undefined}
-          onEdit={() => setEditingTarget(true)}
-        />
-        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 1 }}>
-          <NutrientProgress label="Protein" unit="g" consumed={today.totals.proteinG} target={targets.proteinG} />
-          <NutrientProgress label="Carbs" unit="g" consumed={today.totals.carbsG} target={targets.carbsG} />
-          <NutrientProgress label="Fat" unit="g" consumed={today.totals.fatG} target={targets.fatG} />
-          <NutrientProgress label="Fiber" unit="g" consumed={today.totals.fiberG} target={targets.fiberG} />
-        </Box>
-      </Box>
+      <WeekStrip
+        days={days}
+        week={week}
+        target={targetCalories}
+        selected={day}
+        onSelect={(start) => setPickedDay(start === todayStart ? null : start)}
+      />
+
+      <DayTotals
+        isToday={isToday}
+        totals={totals ?? EMPTY_TOTALS}
+        targetCalories={targetCalories}
+        targets={targets}
+        isCustom={hasCustomTarget}
+        onEdit={() => setEditingTarget(true)}
+      />
 
       {editingTarget && (
         <CalorieTargetDialog
@@ -185,117 +212,79 @@ export function CaloricConsistencyPage() {
         />
       )}
 
-      <Typography variant="h6" sx={{ mt: 4, fontWeight: 'bold' }}>
-        Log food
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-        Search for what you ate. The totals add up for you.
+      <Typography variant="h6" sx={{ mt: 3, fontWeight: 'bold' }}>
+        Log food{isToday ? '' : ` for ${label}`}
       </Typography>
 
-      <FoodSearch />
+      <FoodSearch key={day} usuals={usuals ?? []} loggedAt={loggedAt} onLogged={announceLogged} />
 
-      <Box sx={{ mt: 1.5, textAlign: 'center' }}>
-        <MuiLink component="button" type="button" onClick={() => setManualOpen((o) => !o)}>
-          {manualOpen ? 'Hide manual entry' : "Can't find it? Enter manually"}
-        </MuiLink>
+      <Box sx={{ mt: 1.5, display: 'flex', flexWrap: 'wrap', gap: 1, '& > *': { flex: '1 1 140px' } }}>
+        {copyable.length > 0 && current !== undefined && (
+          <Button variant="outlined" color="inherit" onClick={() => setCopying(true)}>
+            {copyFrom}
+          </Button>
+        )}
+        <Button
+          variant="outlined"
+          color="inherit"
+          aria-expanded={manualOpen}
+          onClick={() => setManualOpen((o) => !o)}
+        >
+          {manualOpen ? 'Hide quick add' : 'Quick add'}
+        </Button>
       </Box>
 
       <Collapse in={manualOpen} unmountOnExit>
-        <Box component="form" onSubmit={(e) => void handleLogManual(e)} sx={{ mt: 1.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          <TextField
-            label="Food name"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="e.g. Homemade stew"
-            slotProps={{ htmlInput: { maxLength: 200 } }}
-          />
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: 1.5 }}>
-            <TextField
-              label="Protein (g)"
-              value={fields.proteinG}
-              onChange={(e) => setField('proteinG', e.target.value)}
-              slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-            />
-            <TextField
-              label="Carbs (g)"
-              value={fields.carbsG}
-              onChange={(e) => setField('carbsG', e.target.value)}
-              slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-            />
-            <TextField
-              label="Fat (g)"
-              value={fields.fatG}
-              onChange={(e) => setField('fatG', e.target.value)}
-              slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-            />
-            <TextField
-              label="Fiber (g)"
-              value={fields.fiberG}
-              onChange={(e) => setField('fiberG', e.target.value)}
-              slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-            />
-          </Box>
-          <TextField
-            label="Calories"
-            value={fields.calories}
-            onChange={(e) => setField('calories', e.target.value)}
-            placeholder={macroCalories !== null ? String(macroCalories) : undefined}
-            helperText={
-              macroCalories !== null
-                ? `≈ ${macroCalories} kcal from the macros above — leave blank to use this`
-                : 'Leave blank to total it from protein, carbs and fat'
-            }
-            slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-          />
-
-          {error && (
-            <Typography variant="body2" color="error">
-              {error}
-            </Typography>
-          )}
-
-          <Button type="submit" variant="contained" fullWidth disabled={saving}>
-            {saving ? 'Logging…' : 'Log'}
-          </Button>
-        </Box>
+        <ManualEntryForm
+          key={manualKey}
+          submitLabel="Log"
+          onSubmit={async (values) => {
+            const id = await logManualEntry({ ...values, loggedAt: loggedAt() })
+            setManualKey((k) => k + 1)
+            announceLogged(values.description ?? 'entry', [id])
+          }}
+        />
       </Collapse>
 
       <Typography variant="h6" sx={{ mt: 4, fontWeight: 'bold' }}>
-        Today's entries
+        {isToday ? "Today's entries" : `Entries for ${label}`}
       </Typography>
-      {today.entries.length === 0 ? (
+      {current === undefined ? (
+        <LoadingRows height={60} />
+      ) : current.entries.length === 0 ? (
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          Nothing logged yet today.
+          {isToday
+            ? 'Nothing logged yet today.'
+            : "Nothing logged. Add what you remember, or leave it: blank days don't count in your average."}
         </Typography>
       ) : (
         <Box sx={{ mt: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
-          {today.entries.map((entry) => (
-            <GlassTile
-              key={entry._id}
-              sx={{ p: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}
-            >
-              <Box sx={{ minWidth: 0 }}>
+          {current.entries.map((entry) => (
+            <GlassTile key={entry._id} sx={{ p: 0.5, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+              <ButtonBase
+                disabled={entry.status !== 'complete'}
+                aria-label={entry.status === 'complete' ? `Edit ${entryName(entry)}` : undefined}
+                onClick={() => setEditing(entry)}
+                sx={{ flex: 1, minWidth: 0, display: 'block', textAlign: 'left', p: 1, borderRadius: '8px' }}
+              >
                 <Typography sx={{ fontWeight: 600 }} noWrap>
                   {entry.status === 'pending'
                     ? 'Analyzing…'
                     : entry.status === 'failed'
                       ? 'Could not analyze'
-                      : `${entry.description ?? 'Manual entry'}${
-                          entry.servings != null && entry.servings !== 1
-                            ? ` × ${formatServings(entry.servings)}`
-                            : ''
-                        }`}
+                      : entryName(entry)}
                 </Typography>
                 {entry.status === 'complete' && (
                   <Typography variant="caption" color="text.secondary">
-                    {entry.calories ?? 0} kcal · P {entry.proteinG ?? 0}g · C {entry.carbsG ?? 0}g · F {entry.fatG ?? 0}g
+                    {entry.calories ?? 0} kcal · P {entry.proteinG ?? 0}g · C {entry.carbsG ?? 0}g · F{' '}
+                    {entry.fatG ?? 0}g
                   </Typography>
                 )}
-              </Box>
+              </ButtonBase>
               <IconButton
-                size="small"
-                aria-label="Remove entry"
-                onClick={() => void deleteEntry({ foodLogId: entry._id })}
+                aria-label={`Remove ${entryName(entry)}`}
+                sx={{ width: 44, height: 44, flexShrink: 0 }}
+                onClick={() => void remove(entry)}
               >
                 <Typography sx={{ fontSize: 18, lineHeight: 1 }} color="text.secondary">
                   ×
@@ -306,6 +295,51 @@ export function CaloricConsistencyPage() {
         </Box>
       )}
 
+      <FoodSources />
+
+      {editing && <EditEntryDialog entry={editing} onClose={() => setEditing(null)} />}
+      {copying && current && (
+        <CopyDayDialog
+          title={copyFrom}
+          entries={copyable}
+          alreadyLogged={current.entries}
+          onClose={() => setCopying(false)}
+          onCopy={async (entries) => {
+            const ids = await logAgain({
+              // Each keeps its time of day, so breakfast stays breakfast.
+              entries: entries.map((e) => ({ foodLogId: e._id, loggedAt: onDay(e.loggedAt, day) })),
+            })
+            announceLogged(entries.length === 1 ? entryName(entries[0]!) : `${entries.length} items`, ids)
+          }}
+        />
+      )}
+
+      <Portal>
+        <Snackbar
+          open={noticeOpen}
+          autoHideDuration={6000}
+          onClose={(_, reason) => {
+            if (reason !== 'clickaway') setNoticeOpen(false)
+          }}
+          message={notice.message}
+          // Clear of the tab bar.
+          style={{ bottom: 'calc(6rem + env(safe-area-inset-bottom))' }}
+          action={
+            notice.undo && (
+              <Button
+                size="small"
+                color="inherit"
+                onClick={() => {
+                  setNoticeOpen(false)
+                  notice.undo?.().catch(() => notify("Couldn't undo that."))
+                }}
+              >
+                Undo
+              </Button>
+            )
+          }
+        />
+      </Portal>
     </Box>
   )
 }

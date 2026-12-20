@@ -446,3 +446,125 @@ describe('account deletion', () => {
     expect(await storedFileCount(t)).toBe(0)
   })
 })
+
+describe('logging to another day', () => {
+  it('fills in yesterday, which getDay then shows', async () => {
+    const t = createBackend()
+    const user = asUser(t, await createUser(t, 'alice'))
+    const yesterday = Date.now() - DAY_MS
+    await user.mutation(api.nutrition.logManualEntry, { calories: 300, loggedAt: yesterday })
+    await user.mutation(api.nutrition.logManualEntry, { calories: 100 })
+
+    const day = await user.query(api.nutrition.getDay, { start: yesterday - 1000, end: yesterday + 1000 })
+    expect(day.totals.calories).toBe(300)
+    expect(day.entries).toHaveLength(1)
+  })
+
+  it('refuses times too far back or ahead', async () => {
+    const t = createBackend()
+    const user = asUser(t, await createUser(t, 'alice'))
+    for (const days of [-(LIMITS.foodBackdateDays + 2), 2]) {
+      await expect(
+        user.mutation(api.nutrition.logManualEntry, { calories: 1, loggedAt: Date.now() + days * DAY_MS }),
+      ).rejects.toThrow(/only log the last/)
+    }
+  })
+})
+
+describe('getWeek', () => {
+  it('totals each day and marks blank ones as not logged', async () => {
+    const t = createBackend()
+    const user = asUser(t, await createUser(t, 'alice'))
+    const now = Date.now()
+    await user.mutation(api.nutrition.logManualEntry, { calories: 300, loggedAt: now - 2 * DAY_MS })
+    await user.mutation(api.nutrition.logManualEntry, { calories: 200, loggedAt: now - 2 * DAY_MS })
+    const boundaries = [3, 2, 1].map((d) => now - d * DAY_MS + 1000).concat(now + 1000)
+    const week = await user.query(api.nutrition.getWeek, { boundaries })
+    expect(week.map((d) => [d.logged, d.calories])).toEqual([
+      [true, 500],
+      [false, 0],
+      [false, 0],
+    ])
+  })
+})
+
+describe('usuals and logAgain', () => {
+  const log = (user: ReturnType<typeof asUser>, description: string, calories: number, ago: number) =>
+    user.mutation(api.nutrition.logManualEntry, { description, calories, loggedAt: Date.now() - ago })
+
+  it('puts what you eat at this time of day first, with the latest amount', async () => {
+    const t = createBackend()
+    const user = asUser(t, await createUser(t, 'alice'))
+    await log(user, 'Oats', 300, 2 * DAY_MS)
+    await log(user, 'oats', 350, DAY_MS)
+    for (const d of [1, 2, 3]) await log(user, 'Steak', 600, d * DAY_MS - DAY_MS / 2)
+
+    const usuals = await user.query(api.nutrition.usuals, { now: Date.now() })
+    expect(usuals.map((u) => [u.description, u.calories])).toEqual([
+      ['oats', 350],
+      ['Steak', 600],
+    ])
+  })
+
+  it('copies several entries at once, leaving the originals', async () => {
+    const t = createBackend()
+    const user = asUser(t, await createUser(t, 'alice'))
+    const ids = [await log(user, 'Oats', 300, DAY_MS), await log(user, 'Eggs', 150, DAY_MS)]
+    await user.mutation(api.nutrition.logAgain, { entries: ids.map((foodLogId) => ({ foodLogId })) })
+
+    expect((await user.query(api.nutrition.getToday, {})).totals.calories).toBe(450)
+    expect(await t.run(async (ctx) => (await ctx.db.query('foodLogs').collect()).length)).toBe(4)
+  })
+
+  it("won't copy someone else's entry, or show it to them", async () => {
+    const t = createBackend()
+    const alice = asUser(t, await createUser(t, 'alice'))
+    const bob = asUser(t, await createUser(t, 'bob'))
+    const foodLogId = await log(alice, 'Oats', 300, 0)
+    await expect(bob.mutation(api.nutrition.logAgain, { entries: [{ foodLogId }] })).rejects.toThrow(/not found/i)
+    expect(await bob.query(api.nutrition.usuals, { now: Date.now() })).toEqual([])
+  })
+
+  it('counts the whole batch toward the daily cap', async () => {
+    const t = createBackend()
+    const userId = await createUser(t, 'alice')
+    const user = asUser(t, userId)
+    const foodLogId = await log(user, 'Oats', 300, 0)
+    const entries = Array.from({ length: LIMITS.foodLogsPerDay }, () => ({ foodLogId }))
+    await expect(user.mutation(api.nutrition.logAgain, { entries })).rejects.toThrow(/max entries/)
+  })
+})
+
+describe('editing an entry', () => {
+  it('rescales a database food from its own numbers', async () => {
+    const t = createBackend()
+    const user = asUser(t, await createUser(t, 'alice'))
+    const foodId = await t.run((ctx) =>
+      ctx.db.insert('foodDatabase', {
+        name: 'Rice', category: 'Grain', calories: 200, proteinG: 4, carbsG: 44, fatG: 0.4, fiberG: 1,
+      }),
+    )
+    const foodLogId = await user.mutation(api.nutrition.logFood, { foodId, servings: 2 })
+    await user.mutation(api.nutrition.updateServings, { foodLogId, servings: 1.5 })
+    const { entries } = await user.query(api.nutrition.getToday, {})
+    expect(entries[0]).toMatchObject({ servings: 1.5, calories: 300, proteinG: 6 })
+
+    // Otherwise its numbers would no longer match the food it's named after.
+    await expect(
+      user.mutation(api.nutrition.updateManualEntry, { foodLogId, calories: 1 }),
+    ).rejects.toThrow(/only change its servings/)
+  })
+
+  it('rewrites a manual entry, for its owner only', async () => {
+    const t = createBackend()
+    const user = asUser(t, await createUser(t, 'alice'))
+    const bob = asUser(t, await createUser(t, 'bob'))
+    const foodLogId = await user.mutation(api.nutrition.logManualEntry, { description: 'Stew', calories: 900, fatG: 5 })
+    await expect(
+      bob.mutation(api.nutrition.updateManualEntry, { foodLogId, calories: 1 }),
+    ).rejects.toThrow(/not found/i)
+    await user.mutation(api.nutrition.updateManualEntry, { foodLogId, description: 'Stew', calories: 400 })
+    const { entries } = await user.query(api.nutrition.getToday, {})
+    expect(entries[0]).toMatchObject({ description: 'Stew', calories: 400, fatG: null })
+  })
+})

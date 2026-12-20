@@ -3,7 +3,7 @@ import { useQuery } from 'convex/react'
 import { Box, Button, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
 import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
-import { behindRecord, formatDuration } from '../../../convex/fitness'
+import { behindRecord, formatDuration, setVolumeKg } from '../../../convex/fitness'
 import { formatWorkoutDate } from '../../lib/dates'
 import { TIER_LABELS } from '../../lib/tierLabels'
 import { useWeightUnit } from '../../lib/useWeightUnit'
@@ -46,7 +46,7 @@ export function FriendWorkoutDetailPage() {
   const totalVolume = detail.exercises
     .flatMap((e) => e.sets)
     .filter((s) => !s.isWarmup)
-    .reduce((sum, s) => sum + s.weightKg * s.reps, 0)
+    .reduce((sum, s) => sum + setVolumeKg(s), 0)
   const setCount = detail.exercises.reduce((n, e) => n + e.sets.length, 0)
   const prSet = new Set(detail.prExerciseIds)
   // The owner's records, not yours — see friends.ts:getFriendWorkoutDetail.
@@ -84,6 +84,11 @@ export function FriendWorkoutDetailPage() {
                 {entry.exercise.name}
                 {prSet.has(entry.exercise._id) && <> <TrophyIcon color="var(--color-pr)" label="Record" /></>}
               </Typography>
+              {entry.benchAngle !== undefined && (
+                <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0, ml: 'auto' }}>
+                  {entry.benchAngle}° bench
+                </Typography>
+              )}
               {entry.photo && <ExercisePhotoView photo={entry.photo} name={entry.exercise.name} />}
             </Box>
             <Table size="small" sx={{ mt: 1 }}>

@@ -8,6 +8,7 @@ import { AppShell } from './AppShell'
 import { LoadingPage } from './LoadingRows'
 import { Avatar } from './Avatar'
 import { useKeyboardOpen } from '../lib/appViewport'
+import { AppTour } from '../features/tour/AppTour'
 import { WhatsNewGate } from '../features/releases/WhatsNewDialog'
 import { BarbellIcon, BellIcon, BookIcon, FlameIcon, HistoryIcon, PeopleIcon, ProfileIcon } from './icons'
 import { tokens } from '../theme/tokens'
@@ -81,6 +82,7 @@ export function AppLayout() {
           <NavLink
             to="/notifications"
             aria-label="Notifications"
+            data-tour="notifications"
             style={({ isActive }) => ({
               display: 'flex',
               borderRadius: '9999px',
@@ -101,7 +103,7 @@ export function AppLayout() {
               then. Sized to match the icon's outer circle so the header height
               doesn't shift when an avatar loads. */}
           {profile?.avatarUrl ? (
-            <NavLink to="/profile" aria-label="Profile" style={{ display: 'flex' }}>
+            <NavLink to="/profile" aria-label="Profile" data-tour="profile" style={{ display: 'flex' }}>
               <Avatar
                 src={profile.avatarUrl}
                 name={profile.displayName ?? profile.email}
@@ -112,6 +114,7 @@ export function AppLayout() {
             <NavLink
               to="/profile"
               aria-label="Profile"
+              data-tour="profile"
               style={({ isActive }) => ({
                 display: 'flex',
                 borderRadius: '9999px',
@@ -146,6 +149,7 @@ export function AppLayout() {
       >
         <NotificationsBanner />
         <WhatsNewGate />
+        <AppTour />
         {/* Inside the shell, so opening a page for the first time never blanks
             the header and tab bar while its code downloads. */}
         <Suspense fallback={<LoadingPage />}>
@@ -182,6 +186,7 @@ export function AppLayout() {
           {tabs.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
+              data-tour={`tab-${label.toLowerCase()}`}
               to={to}
               end={to === '/'}
               style={{ display: 'flex', flex: 1, minWidth: 0, textDecoration: 'none' }}

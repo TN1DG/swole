@@ -43,7 +43,7 @@ export function ComposePostPage() {
   const linkCardRef = useRef<HTMLDivElement>(null)
   // Undefined until you choose: the workout's own cover photo. Null is "no photo".
   const [picked, setPicked] = useState<(OptimizedImage & { url: string }) | null | undefined>(undefined)
-  const cover = useCoverBlob(detail?.exercises.find((e) => e.photo)?.photo)
+  const { cover, loading: coverLoading } = useCoverBlob(detail?.exercises.find((e) => e.photo)?.photo)
   const photo = picked === undefined ? cover : picked
   const [processing, setProcessing] = useState(false)
   // Friends-only is the default on purpose — the safer of the two, and the
@@ -225,7 +225,8 @@ export function ComposePostPage() {
         fullWidth
         variant="contained"
         sx={{ mt: 2 }}
-        disabled={busy || processing}
+        // Posting before the cover arrives would quietly leave it out.
+        disabled={busy || processing || (picked === undefined && coverLoading)}
         onClick={() => void handlePost()}
       >
         {busy ? 'Posting…' : 'Post'}

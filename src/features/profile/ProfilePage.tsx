@@ -6,7 +6,7 @@ import { Box, Button, ButtonBase, Checkbox, Stack, TextField, Typography } from 
 import { api } from '../../../convex/_generated/api'
 import { formatShortDate } from '../../lib/dates'
 import { errorMessage } from '../../lib/errors'
-import { BarbellIcon, ClipboardIcon, FlameIcon, HeartOutlineIcon, PeopleIcon, SparkleIcon, TrophyIcon } from '../../components/icons'
+import { BarbellIcon, BookIcon, ClipboardIcon, FlameIcon, HeartOutlineIcon, PeopleIcon, SmileyIcon, SparkleIcon, TrophyIcon } from '../../components/icons'
 import { StatTile } from '../../components/StatTile'
 import { FirstVisitTip } from '../../components/FirstVisitTip'
 import { ConsistencyRing } from '../../components/ConsistencyRing'
@@ -279,6 +279,23 @@ export function ProfilePage() {
         </GlassTile>
       </Link>
 
+      <Link to="/journal" style={{ textDecoration: 'none', display: 'block' }}>
+        <GlassTile
+          sx={{
+            mt: 1.5,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 1,
+            py: 1.5,
+            fontWeight: 600,
+            color: 'text.primary',
+          }}
+        >
+          <BookIcon /> Workout Journal
+        </GlassTile>
+      </Link>
+
       <Typography variant="overline" color="text.secondary" component="h2" sx={{ display: 'block', mt: 4, mb: -1 }}>
         Settings
       </Typography>
@@ -344,6 +361,22 @@ export function ProfilePage() {
           </Button>
         </Box>
       </GlassCard>
+      <Link to="/?tour=1" style={{ textDecoration: 'none', display: 'block' }}>
+        <GlassTile
+          sx={{
+            mt: 1.5,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 1,
+            py: 1.5,
+            fontWeight: 600,
+            color: 'text.primary',
+          }}
+        >
+          <SmileyIcon /> How to use Swole
+        </GlassTile>
+      </Link>
       {/* The post-update popup shows once and is then gone for good, so give
           it somewhere to live afterwards. */}
       <ButtonBase onClick={() => setWhatsNewOpen(true)} sx={{ mt: 1.5, width: '100%', display: 'block' }}>
