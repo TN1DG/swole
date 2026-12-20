@@ -16,7 +16,9 @@ architecture review).
 
 ---
 
-## On `dev`, not shipped yet: release 1.8.0 (2026-12-19)
+## Release 1.8.0, live since 2026-12-20 (PRs #69 → staging, #70 → production)
+
+`dev` is ahead only by the Spotify feature, so promote by cherry-picking.
 
 - **Saved pictures lost the workout photo** (#68). The exporter had to `fetch()`
   a `blob:` URL, which the production CSP's `connect-src` refuses; dev serves no
@@ -37,12 +39,14 @@ architecture review).
   `nutrition.getToday` is only kept for installed copies that haven't updated.
 - **Food database grown for the diaspora**: sources, licences and known gaps are in
   `my_data_sets/regional/SOURCES.md`. Search runs on the server (`foods.search`).
-  **After promoting, seed production**: `npx convex run seed:seedAll --prod`.
+  Production and staging are both seeded. After adding foods, seed each by hand
+  (`npx convex run seed:seedAll --prod`, or `--preview-name staging`): the staging
+  build's `--preview-run` did not add the new ones.
 - **First-visit guide** (`src/features/tour/`): slides, then a live tour that
   points at `data-tour` attributes, then a second one on the first exercise.
 
-**When promoting:** set `GUIDE_RELEASED_AT` in `releaseNotes.ts` to the real
-release date. It decides who counts as a new user.
+`GUIDE_RELEASED_AT` in `releaseNotes.ts` is the real release date. It decides who
+counts as a new user, so leave it alone.
 
 ### First-visit guide: retaking the screenshots
 

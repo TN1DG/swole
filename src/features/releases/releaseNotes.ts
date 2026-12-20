@@ -24,7 +24,7 @@ export type Release = {
  * the guide; older ones get the popup below instead. SET THIS TO THE REAL DATE
  * when promoting to main, or accounts made in between get neither.
  */
-export const GUIDE_RELEASED_AT = Date.UTC(2026, 11, 19)
+export const GUIDE_RELEASED_AT = Date.UTC(2026, 11, 20)
 
 // Newest first.
 //
