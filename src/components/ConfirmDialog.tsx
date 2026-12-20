@@ -1,4 +1,5 @@
 import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material'
+import { corner } from '../theme/tokens'
 
 // Replaces the app's ~5 window.confirm() call sites (finish/discard/remove
 // in ActiveWorkout, delete in RoutineEditor) with a themed dialog — native
@@ -21,7 +22,7 @@ export function ConfirmDialog({
   onClose: () => void
 }) {
   return (
-    <Dialog open={open} onClose={onClose} slotProps={{ paper: { sx: { borderRadius: '16px' } } }}>
+    <Dialog open={open} onClose={onClose} slotProps={{ paper: { sx: { borderRadius: corner(16) } } }}>
       <DialogTitle>{title}</DialogTitle>
       {description && (
         <DialogContent>

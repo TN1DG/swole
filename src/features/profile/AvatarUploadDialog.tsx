@@ -7,6 +7,7 @@ import { api } from '../../../convex/_generated/api'
 import { cropToSquareBlob, type CropArea } from '../../lib/cropImage'
 import { errorMessage } from '../../lib/errors'
 import { uploadBlob } from '../../lib/uploadBlob'
+import { corner } from '../../theme/tokens'
 
 export function AvatarUploadDialog({
   imageSrc,
@@ -50,7 +51,7 @@ export function AvatarUploadDialog({
     <Dialog open onClose={saving ? undefined : onClose} fullWidth maxWidth="xs">
       <DialogTitle sx={{ fontWeight: 700 }}>Crop your photo</DialogTitle>
       <DialogContent>
-        <Box sx={{ position: 'relative', width: '100%', height: 280, bgcolor: '#000', borderRadius: '12px', overflow: 'hidden' }}>
+        <Box sx={{ position: 'relative', width: '100%', height: 280, bgcolor: '#000', borderRadius: corner(12), overflow: 'hidden' }}>
           <Cropper
             image={imageSrc}
             crop={crop}

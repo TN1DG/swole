@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Box, Button, Dialog, Typography } from '@mui/material'
 import { SLIDES } from './slides'
+import { corner, tokens } from '../../theme/tokens'
 
 const SWIPE_PX = 50
 
@@ -79,7 +80,7 @@ export function TourSlides({ onSkip, onStartTour }: { onSkip: () => void; onStar
               maxWidth: '100%',
               // Leaves room for the text on short phones.
               maxHeight: 'max(9rem, min(42svh, calc(100svh - 27rem)))',
-              borderRadius: '16px',
+              borderRadius: corner(16),
               border: '1px solid',
               borderColor: 'divider',
             }}
@@ -109,7 +110,7 @@ export function TourSlides({ onSkip, onStartTour }: { onSkip: () => void; onStar
               sx={{
                 height: 6,
                 width: i === index ? 24 : 6,
-                borderRadius: '9999px',
+                borderRadius: tokens.pill,
                 bgcolor: i === index ? 'primary.main' : 'surface2.main',
               }}
             />

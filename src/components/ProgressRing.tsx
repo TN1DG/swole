@@ -7,7 +7,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 export function ProgressRing({
   progress,
   color,
-  trackColor = '#374151',
+  trackColor = 'var(--color-border)',
   size = 40,
   label,
   className,

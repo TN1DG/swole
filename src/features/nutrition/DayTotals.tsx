@@ -1,5 +1,6 @@
 import { Box, Link, Typography } from '@mui/material'
 import { GlassTile } from '../../components/GlassTile'
+import { corner } from '../../theme/tokens'
 
 type Macros = { proteinG: number; carbsG: number; fatG: number; fiberG: number }
 
@@ -94,8 +95,8 @@ export function DayTotals({
 function Bar({ consumed, target, height }: { consumed: number; target: number; height: number }) {
   const pct = target > 0 ? Math.min(100, (consumed / target) * 100) : 0
   return (
-    <Box sx={{ mt: 0.5, height, borderRadius: '4px', bgcolor: 'surface2.main', overflow: 'hidden' }}>
-      <Box sx={{ height: '100%', width: `${pct}%`, bgcolor: 'primary.main', borderRadius: '4px' }} />
+    <Box sx={{ mt: 0.5, height, borderRadius: corner(4), bgcolor: 'surface2.main', overflow: 'hidden' }}>
+      <Box sx={{ height: '100%', width: `${pct}%`, bgcolor: 'primary.main', backgroundImage: 'var(--bar-pattern)', borderRadius: corner(4) }} />
     </Box>
   )
 }

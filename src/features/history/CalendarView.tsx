@@ -9,6 +9,7 @@ import { ProgressRing } from '../../components/ProgressRing'
 import { GlassTile } from '../../components/GlassTile'
 import { BackIcon, ChevronRightIcon } from '../../components/icons'
 import { LoadingRows } from '../../components/LoadingRows'
+import { corner } from '../../theme/tokens'
 
 const WEEKDAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
@@ -113,7 +114,7 @@ export function CalendarView() {
               {info && goal ? (
                 <ProgressRing
                   progress={progress}
-                  color={progress >= 1 ? '#22c55e' : 'var(--color-accent)'}
+                  color={progress >= 1 ? 'var(--color-success)' : 'var(--color-accent)'}
                   size={28}
                 />
               ) : (
@@ -138,7 +139,7 @@ export function CalendarView() {
           </Typography>
           {selected.workouts.map((w) => (
             <Link key={w._id} to={`/history/${w._id}`} style={{ textDecoration: 'none', display: 'block' }}>
-              <GlassTile sx={{ borderRadius: '16px', p: 2, color: 'text.primary' }}>
+              <GlassTile sx={{ borderRadius: corner(16), p: 2, color: 'text.primary' }}>
                 <Typography sx={{ fontWeight: 600 }}>{w.name}</Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontVariantNumeric: 'tabular-nums' }}>
                   {formatDuration(w.durationMs)} · {formatWeightWithUnit(w.totalVolumeKg)} · {w.setCount} sets

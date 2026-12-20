@@ -17,6 +17,7 @@ import {
   timeLeftLabel,
 } from './challengeDisplay'
 import { SwordsIcon } from '../../components/icons'
+import { corner, tokens } from '../../theme/tokens'
 
 type ThreadEntry = FunctionReturnType<typeof api.friendThread.getThread>[number]
 export type ChallengeEntry = Extract<ThreadEntry, { type: 'challenge' }>['challenge']
@@ -26,8 +27,8 @@ type Tone = 'accent' | 'live' | 'gold' | 'neutral'
 const TONE_STYLES: Record<Tone, { color: string; bgcolor: string }> = {
   // Solid, because this one is asking you to do something.
   accent: { color: 'primary.contrastText', bgcolor: 'primary.main' },
-  live: { color: 'success.main', bgcolor: 'rgb(122 154 82 / 0.16)' },
-  gold: { color: 'pr.main', bgcolor: 'rgb(217 164 65 / 0.16)' },
+  live: { color: 'success.main', bgcolor: 'rgb(var(--color-success-rgb) / 0.16)' },
+  gold: { color: 'pr.main', bgcolor: 'rgb(var(--color-pr-rgb) / 0.16)' },
   neutral: { color: 'text.secondary', bgcolor: 'surface2.main' },
 }
 
@@ -43,7 +44,7 @@ function StatusPill({ tone, children }: { tone: Tone; children: React.ReactNode 
         gap: 0.5,
         px: 1,
         py: 0.25,
-        borderRadius: '999px',
+        borderRadius: tokens.pill,
         fontSize: '0.6875rem',
         fontWeight: 700,
         letterSpacing: '0.02em',
@@ -64,7 +65,7 @@ function WeekPips({ filled, total, color }: { filled: number; total: number; col
       {Array.from({ length: total }, (_, i) => (
         <Box
           key={i}
-          sx={{ flex: 1, height: 4, borderRadius: '2px', bgcolor: i < filled ? color : 'surface2.main' }}
+          sx={{ flex: 1, height: 4, borderRadius: corner(2), bgcolor: i < filled ? color : 'surface2.main' }}
         />
       ))}
     </Box>
@@ -212,7 +213,7 @@ export function ChallengeCard({
         mx: 'auto',
         overflow: 'hidden',
         ...(yourMove && { borderColor: 'rgb(var(--color-accent-rgb) / 0.5)' }),
-        ...(won && { borderColor: 'rgb(217 164 65 / 0.5)', bgcolor: 'rgb(217 164 65 / 0.06)' }),
+        ...(won && { borderColor: 'rgb(var(--color-pr-rgb) / 0.5)', bgcolor: 'rgb(var(--color-pr-rgb) / 0.06)' }),
       }}
     >
       <Box sx={{ px: 1.5, pt: 1.25, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>

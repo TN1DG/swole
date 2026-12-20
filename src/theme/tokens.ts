@@ -1,6 +1,7 @@
 import { THEME_PRESETS } from './presets'
 
-// Colours that mean something, so they stay the same in every theme.
+// Colours that mean something, so no theme chooses them. Each theme does shade
+// them as far as it needs to keep them readable: see statusColors in cssVars.ts.
 export const fixedTokens = {
   success: '#7a9a52',
   pr: '#d9a441',
@@ -36,10 +37,19 @@ export const tokens = {
   pr: 'var(--color-pr)',
   error: 'var(--color-error)',
 
-  // Alpha-blended "glass" variants — used directly by GlassCard/GlassTile
-  // rather than going through the MUI palette (they're translucent overlays,
-  // not solid colors a palette slot models well).
-  surfaceGlass: 'rgb(var(--color-surface-rgb) / 0.72)',
-  surface2Glass: 'rgb(var(--color-surface-2-rgb) / 0.55)',
-  borderGlass: 'rgb(var(--color-border-rgb) / 0.55)',
+  // GlassCard/GlassTile and anything else that should look like them. Translucent
+  // or solid, depending on the theme's depth.
+  surfaceGlass: 'var(--card-bg)',
+  surface2Glass: 'var(--tile-bg)',
+  borderGlass: 'var(--card-line)',
+  cardBorder: 'var(--card-border)',
+  tileBorder: 'var(--tile-border)',
+  /** Fully rounded ends, or not, if the theme's corners are square. */
+  pill: 'var(--corner-pill)',
 } as const
+
+/**
+ * A corner radius that follows the theme: `corner(12)` is 12px in the standard
+ * look. Use it instead of a literal for anything that isn't a circle.
+ */
+export const corner = (px: number) => `calc(${px}px * var(--corner-scale))`

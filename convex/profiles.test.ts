@@ -421,6 +421,73 @@ describe('setCalorieTarget', () => {
   })
 })
 
+describe('setTheme', () => {
+  const custom = {
+    bg: '#101010', surface: '#1a1a1a', surface2: '#222222', border: '#444444',
+    text: '#ffffff', muted: '#aaaaaa', accent: '#ff8800', accentFg: '#000000',
+    headingFont: 'poster', bodyFont: 'clean', corners: 'sharp', lines: 'double',
+    depth: 'flat', bars: 'striped', backdrop: 'plain',
+  }
+
+  async function setup() {
+    const t = createBackend()
+    const user = asUser(t, await createUser(t, 'alice'))
+    return { user, saved: async () => (await user.query(api.profiles.getMine, {}))! }
+  }
+
+  it('saves a pair that follows the phone, and can go back to one', async () => {
+    const { user, saved } = await setup()
+    await user.mutation(api.profiles.setTheme, { theme: 'chalk', other: 'blackout' })
+    expect(await saved()).toMatchObject({ themePreset: 'chalk', themeOther: 'blackout' })
+
+    await user.mutation(api.profiles.setTheme, { theme: 'chalk', other: null })
+    expect(await saved()).toMatchObject({ themePreset: 'chalk', themeOther: null })
+  })
+
+  it('keeps your own theme when you pick a preset, so you can return to it', async () => {
+    const { user, saved } = await setup()
+    await user.mutation(api.profiles.setTheme, { theme: 'custom', other: null, customTheme: custom })
+    await user.mutation(api.profiles.setTheme, { theme: 'ocean', other: null })
+    expect(await saved()).toMatchObject({ themePreset: 'ocean', customTheme: custom })
+
+    await user.mutation(api.profiles.setTheme, { theme: 'custom', other: null })
+    expect((await saved()).themePreset).toBe('custom')
+  })
+
+  it('refuses a custom theme that was never made', async () => {
+    const { user } = await setup()
+    await expect(
+      user.mutation(api.profiles.setTheme, { theme: 'custom', other: null }),
+    ).rejects.toThrow(/unknown theme/i)
+  })
+
+  // Colours and options are written into CSS, so nothing else may get through.
+  it.each([
+    ['a colour that is not hex', { accent: 'red; background: url(//evil)' }, /invalid colour/i],
+    ['an unknown option', { corners: '4px' }, /invalid option/i],
+  ])('rejects %s', async (_, change, message) => {
+    const { user } = await setup()
+    await expect(
+      user.mutation(api.profiles.setTheme, {
+        theme: 'custom', other: null, customTheme: { ...custom, ...change },
+      }),
+    ).rejects.toThrow(message)
+  })
+
+  it('rejects unknown themes in either slot, and the same one twice', async () => {
+    const { user } = await setup()
+    await expect(user.mutation(api.profiles.setTheme, { theme: 'x', other: null })).rejects.toThrow(/unknown/i)
+    await expect(user.mutation(api.profiles.setTheme, { theme: 'rust', other: 'x' })).rejects.toThrow(/unknown/i)
+    await expect(user.mutation(api.profiles.setTheme, { theme: 'rust', other: 'rust' })).rejects.toThrow(/different/i)
+  })
+
+  it('requires sign-in', async () => {
+    await expect(
+      createBackend().mutation(api.profiles.setTheme, { theme: 'ocean', other: null }),
+    ).rejects.toThrow(/not signed in/i)
+  })
+})
+
 describe('setThemePreset', () => {
   it('saves a known theme, defaulting to none', async () => {
     const t = createBackend()

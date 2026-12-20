@@ -1,4 +1,5 @@
 import { Box, Skeleton } from '@mui/material'
+import { corner } from '../theme/tokens'
 
 /** Placeholder shaped like the list it stands in for, so nothing jumps. */
 export function LoadingRows({ rows = 4, height = 72 }: { rows?: number; height?: number }) {
@@ -10,7 +11,7 @@ export function LoadingRows({ rows = 4, height = 72 }: { rows?: number; height?:
           variant="rounded"
           height={height}
           sx={{
-            borderRadius: '12px',
+            borderRadius: corner(12),
             bgcolor: 'surface2.main',
             opacity: 1 - i * 0.18,
             '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
@@ -25,7 +26,7 @@ export function LoadingRows({ rows = 4, height = 72 }: { rows?: number; height?:
 export function LoadingPage() {
   return (
     <Box>
-      <Skeleton variant="rounded" width={160} height={36} sx={{ borderRadius: '8px', bgcolor: 'surface2.main' }} />
+      <Skeleton variant="rounded" width={160} height={36} sx={{ borderRadius: corner(8), bgcolor: 'surface2.main' }} />
       <LoadingRows height={88} />
     </Box>
   )

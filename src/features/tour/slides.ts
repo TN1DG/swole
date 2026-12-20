@@ -52,7 +52,7 @@ export const SLIDES: Slide[] = [
   },
   {
     image: '/tour/nutrition.webp',
-    alt: 'Today’s calories and macros against a daily target',
+    alt: 'The last seven days, and what’s left of today’s calories and macros',
     title: 'Eat for your goal',
     body: 'The goal you just picked sets your daily calories, protein, carbs and fat.',
     steps: [

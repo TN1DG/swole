@@ -11,6 +11,7 @@ import { ProgressChart } from './ProgressChart'
 import { BottomSheet } from '../../components/BottomSheet'
 import { GlassTile } from '../../components/GlassTile'
 import { noScrollbarSx } from '../../theme/noScrollbar'
+import { corner } from '../../theme/tokens'
 
 type Props = {
   exercise: Doc<'exercises'>
@@ -56,7 +57,7 @@ export function ExerciseDetail({ exercise, record, onClose }: Props) {
           <IconButton
             aria-label={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
             onClick={() => void toggleFavorite({ exerciseId: exercise._id })}
-            sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '8px', fontSize: '1.125rem' }}
+            sx={{ border: '1px solid', borderColor: 'divider', borderRadius: corner(8), fontSize: '1.125rem' }}
           >
             {isFavorited ? <HeartFilledIcon color="var(--color-error)" /> : <HeartOutlineIcon />}
           </IconButton>

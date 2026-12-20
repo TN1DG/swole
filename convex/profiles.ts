@@ -14,7 +14,8 @@ import {
   WEEK_MS,
 } from './fitness'
 import { rateLimiter, requireWriter } from './rateLimiter'
-import { isThemePresetId } from './themePresets'
+import { CUSTOM_THEME_ID, customThemeProblem, isThemePresetId } from './themePresets'
+import { customThemeValidator } from './themeValidators'
 
 // Cap on how many first-visit tips we'll remember dismissing — one per main
 // tab, generous headroom for future tabs without growing unbounded.
@@ -163,6 +164,8 @@ export const getMine = query({
       calorieTargetOverride: profile?.calorieTargetOverride ?? null,
       macroTargetOverride: profile?.macroTargetOverride ?? null,
       themePreset: profile?.themePreset ?? null,
+      themeOther: profile?.themeOther ?? null,
+      customTheme: profile?.customTheme ?? null,
       pointsBalance: profile?.pointsBalance ?? 0,
       weekPoints,
       monthPoints,
@@ -515,8 +518,40 @@ export const updateDisplayName = mutation({
   },
 })
 
-// The user's colour theme. Purely their own view of the app; nobody else ever
-// sees it.
+// The user's theme. Purely their own view of the app; nobody else ever sees it.
+export const setTheme = mutation({
+  args: {
+    theme: v.string(),
+    // Non-null to follow the phone's light/dark setting, switching between the two.
+    other: v.union(v.string(), v.null()),
+    // Also replaces the user's own theme. Omit to leave it as it is.
+    customTheme: v.optional(customThemeValidator),
+  },
+  handler: async (ctx, args) => {
+    const userId = await requireWriter(ctx)
+    if (args.customTheme) {
+      const problem = customThemeProblem(args.customTheme)
+      if (problem) throw new ConvexError(problem)
+    }
+
+    const profile = await getOrCreateProfile(ctx, userId)
+    const customTheme = args.customTheme ?? profile.customTheme
+    const exists = (id: string) =>
+      isThemePresetId(id) || (id === CUSTOM_THEME_ID && customTheme !== undefined)
+    if (!exists(args.theme) || (args.other !== null && !exists(args.other))) {
+      throw new ConvexError('Unknown theme')
+    }
+    if (args.theme === args.other) throw new ConvexError('Pick two different themes')
+
+    await ctx.db.patch(profile._id, {
+      themePreset: args.theme,
+      themeOther: args.other ?? undefined,
+      customTheme,
+    })
+  },
+})
+
+// Superseded by setTheme. Still called by app versions open since before it existed.
 export const setThemePreset = mutation({
   args: { themePreset: v.string() },
   handler: async (ctx, args) => {
@@ -524,6 +559,6 @@ export const setThemePreset = mutation({
     if (!isThemePresetId(args.themePreset)) throw new ConvexError('Unknown theme')
 
     const profile = await getOrCreateProfile(ctx, userId)
-    await ctx.db.patch(profile._id, { themePreset: args.themePreset })
+    await ctx.db.patch(profile._id, { themePreset: args.themePreset, themeOther: undefined })
   },
 })

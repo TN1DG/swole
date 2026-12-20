@@ -8,7 +8,7 @@ import { Avatar } from '../../components/Avatar'
 import { BarbellIcon, ChatIcon, HeartOutlineIcon, RepostIcon } from '../../components/icons'
 import { GlassCard } from '../../components/GlassCard'
 import { SignInPage } from '../auth/SignInPage'
-import { brandTokens } from '../../theme/tokens'
+import { brandTokens, corner } from '../../theme/tokens'
 import { StatLine } from './PostCard'
 
 /**
@@ -88,7 +88,7 @@ export function PublicPostPage() {
               sx={{
                 mt: 1.5,
                 width: '100%',
-                borderRadius: '12px',
+                borderRadius: corner(12),
                 display: 'block',
                 ...(post.photoWidth && post.photoHeight
                   ? { aspectRatio: `${post.photoWidth} / ${post.photoHeight}` }
@@ -97,11 +97,11 @@ export function PublicPostPage() {
             />
           ) : post.cardUrl ? (
             // No photo: the workout card the link preview shows.
-            <Box component="img" src={post.cardUrl} alt={post.workoutName ?? 'Workout'} sx={{ mt: 1.5, width: '100%', borderRadius: '12px', display: 'block', aspectRatio: '1200 / 630' }} />
+            <Box component="img" src={post.cardUrl} alt={post.workoutName ?? 'Workout'} sx={{ mt: 1.5, width: '100%', borderRadius: corner(12), display: 'block', aspectRatio: '1200 / 630' }} />
           ) : (
             post.workoutName !== null && (
               // An older post with no card: draw its stats instead.
-              <Box sx={{ mt: 1.5, borderRadius: '12px', bgcolor: brandTokens.surface, p: 2, color: '#fff' }}>
+              <Box sx={{ mt: 1.5, borderRadius: corner(12), bgcolor: brandTokens.surface, p: 2, color: '#fff' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: brandTokens.accent }}>
                   <BarbellIcon size={18} />
                   <Typography component="span" sx={{ fontSize: '0.75rem', fontWeight: 900, letterSpacing: '0.2em' }}>
