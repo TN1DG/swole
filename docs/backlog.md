@@ -35,7 +35,7 @@ architecture review).
   usuals, copy a day, 7-day strip, edit and undo. Days are the viewer's local
   ones: the client sends the boundaries to `nutrition.getDay`/`getWeek`.
   On purpose: going over is never red, blank days never count as 0 kcal, and
-  there's no streak to lose. `public/tour/nutrition.webp` needs retaking.
+  there's no streak to lose.
   `nutrition.getToday` is only kept for installed copies that haven't updated.
 - **Food database grown for the diaspora**: sources, licences and known gaps are in
   `my_data_sets/regional/SOURCES.md`. Search runs on the server (`foods.search`).
