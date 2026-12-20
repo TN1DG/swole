@@ -629,7 +629,7 @@ export default defineSchema({
   // once the AI call returns.
   foodLogs: defineTable({
     ownerId: v.id('users'),
-    loggedAt: v.number(), // ms since epoch; grouped into UTC days, same convention as fitness.ts:utcDayIndex
+    loggedAt: v.number(), // ms since epoch; shown by the viewer's local day (nutrition.ts:getDay)
     source: v.union(v.literal('manual'), v.literal('photo')),
     status: v.union(v.literal('pending'), v.literal('complete'), v.literal('failed')),
     // Only while `pending`. Nothing ever displays a food photo, so the blob is
@@ -652,7 +652,7 @@ export default defineSchema({
     .index('by_owner_loggedAt', ['ownerId', 'loggedAt']),
 
   // A reference food with known macros, seeded from convex/foodSeedData.ts
-  // plus the regional lists (see foods.ts:ALL_SEED_FOODS and foods.ts:seed,
+  // plus the regional lists (see foodSeed.ts:ALL_SEED_FOODS and its seed,
   // which only ever adds missing names) so manual logging can search
   // for a food by name instead of typing its macros from scratch — a free
   // alternative to the AI photo-estimate path for common items.
@@ -664,7 +664,7 @@ export default defineSchema({
     carbsG: v.number(),
     fatG: v.number(),
     fiberG: v.number(),
-  }),
+  }).searchIndex('search_name', { searchField: 'name' }),
 
   // Cached best-ever numbers per user+exercise so PR checks are one read.
   personalRecords: defineTable({

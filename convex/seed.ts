@@ -11,7 +11,7 @@ export const seedAll = internalMutation({
   handler: async (ctx): Promise<string[]> => {
     return [
       await ctx.runMutation(internal.exercises.seed, {}),
-      await ctx.runMutation(internal.foods.seed, {}),
+      await ctx.runMutation(internal.foodSeed.seed, {}),
     ]
   },
 })

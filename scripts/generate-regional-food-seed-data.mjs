@@ -1,5 +1,5 @@
-// Regenerates convex/foodSeedRegional.ts and convex/foodSeedIndian.ts from
-// my_data_sets/regional/ (see SOURCES.md there for where each file came from
+// Regenerates convex/foodSeedRegional.ts, convex/foodSeedIndian.ts and
+// convex/foodSeedUsda.ts from my_data_sets/regional/ (see SOURCES.md there for where each file came from
 // and under what licence). Run with: node scripts/generate-regional-food-seed-data.mjs
 //
 // Every row is sanity-checked before it's kept: its calories must agree with
@@ -70,6 +70,7 @@ function food(name, category, calories, proteinG, carbsG, fatG, fiberG) {
 
 function plausible(f) {
   if (f.calories <= 0) return false
+  if (f.checked !== undefined) return f.checked
   const fromMacros = 4 * f.proteinG + 4 * f.carbsG + 9 * f.fatG
   return Math.abs(fromMacros - f.calories) / f.calories <= MAX_MACRO_ERROR
 }
@@ -91,7 +92,7 @@ function collect(label, candidates, taken) {
       implausible++
       continue
     }
-    const key = baseName(f.name)
+    const key = f.key ?? baseName(f.name)
     if (taken.has(key)) {
       duplicate++
       continue
@@ -155,6 +156,37 @@ const indian = collect(
   taken,
 )
 
+// The two extracts share a layout: values per 100 g, plus the portion to log by.
+// Checked before scaling, so rounding a small portion can't fail a good row.
+function portioned(r) {
+  const per100 = food(r.name, r.category, num(r.calories), num(r.proteinG), num(r.carbsG), num(r.fatG), num(r.fiberG))
+  const withoutAlcohol = { ...per100, calories: per100.calories - 7 * num(r.alcoholG) }
+  const grams = num(r.grams)
+  const scaled = (value) => (num(value) * grams) / 100
+  return {
+    ...food(
+      `${r.name} (${r.portion === '100g' ? '100g' : `${r.portion}, ${Math.round(grams)}g`})`,
+      r.category,
+      scaled(r.calories),
+      scaled(r.proteinG),
+      scaled(r.carbsG),
+      scaled(r.fatG),
+      scaled(r.fiberG),
+    ),
+    // USDA names tell foods apart inside brackets, so compare them whole.
+    key: r.name.toLowerCase(),
+    checked: num(r.alcoholG) > 0 ? withoutAlcohol.calories >= -10 : plausible(per100),
+  }
+}
+
+const selection = collect(
+  'National tables and papers (open licences)',
+  read('open_tables_selection.csv').map((r) => ({ ...portioned(r), key: undefined })),
+  taken,
+)
+
+const usda = collect('USDA FNDDS (public domain)', read('usda_fndds.csv').map(portioned), taken)
+
 const byName = (a, b) => a.name.localeCompare(b.name)
 const entries = (foods) =>
   [...foods]
@@ -167,7 +199,7 @@ const entries = (foods) =>
     )
     .join('\n')
 
-const regional = [...sheffield, ...egyptian, ...indonesian]
+const regional = [...sheffield, ...egyptian, ...indonesian, ...selection]
 writeFileSync(
   'convex/foodSeedRegional.ts',
   `// Auto-generated from my_data_sets/regional/ by scripts/generate-regional-food-seed-data.mjs.
@@ -179,6 +211,8 @@ writeFileSync(
 //   https://doi.org/10.3390/foods8100500 (CC BY 4.0).
 // - Egyptian/Middle Eastern dishes (per serving) and Indonesian foods (per 100 g):
 //   Kaggle datasets released under CC0 1.0.
+// - Grilled plantain, tagines, callaloo and others: a selection from national food
+//   tables and papers, each row's source in my_data_sets/regional/open_tables_selection.csv.
 import type { SeedFood } from './foodSeedData'
 
 export const REGIONAL_SEED_FOODS: SeedFood[] = [
@@ -206,5 +240,20 @@ ${entries(indian)}
 `,
 )
 
+writeFileSync(
+  'convex/foodSeedUsda.ts',
+  `// Auto-generated from my_data_sets/regional/usda_fndds.csv by
+// scripts/generate-regional-food-seed-data.mjs. Regenerate rather than hand-edit.
+//
+// U.S. Department of Agriculture, Agricultural Research Service, Food and Nutrient
+// Database for Dietary Studies 2021-2023, https://fdc.nal.usda.gov (public domain).
+import type { SeedFood } from './foodSeedData'
+
+export const USDA_SEED_FOODS: SeedFood[] = [
+${entries(usda)}
+]
+`,
+)
+
 console.log(stats.join('\n'))
-console.log(`Wrote ${regional.length} foods to convex/foodSeedRegional.ts, ${indian.length} to convex/foodSeedIndian.ts`)
+console.log(`Wrote ${regional.length} foods to convex/foodSeedRegional.ts, ${indian.length} to convex/foodSeedIndian.ts, ${usda.length} to convex/foodSeedUsda.ts`)
