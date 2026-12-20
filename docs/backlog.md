@@ -23,10 +23,21 @@ architecture review).
   CSP, so it only broke once deployed. Cards now use `data:` URLs
   (`useCoverBlob`). Still needs a check on a real iPhone and Android phone.
 - **Workout Journal** (`convex/journal.ts`): private comments per exercise, in
-  their own table so no friend or feed query can return one.
+  their own table so no friend or feed query can return one. The last one comes
+  back on the exercise's card next time (`journal.remindersFor`), word for word;
+  training it again without commenting retires it.
 - **Bench angle** on exercises with "incline" in the name, and **unilateral**
   sets (`repsLeft`/`repsRight`). `reps` holds the weaker side, which is what
   records use. Volume adds both, so always sum it with `fitness.ts:setVolumeKg`.
+- **Nutrition page rebuilt around repeat logging** (`src/features/nutrition/`):
+  usuals, copy a day, 7-day strip, edit and undo. Days are the viewer's local
+  ones: the client sends the boundaries to `nutrition.getDay`/`getWeek`.
+  On purpose: going over is never red, blank days never count as 0 kcal, and
+  there's no streak to lose. `public/tour/nutrition.webp` needs retaking.
+  `nutrition.getToday` is only kept for installed copies that haven't updated.
+- **Food database grown for the diaspora**: sources, licences and known gaps are in
+  `my_data_sets/regional/SOURCES.md`. Search runs on the server (`foods.search`).
+  **After promoting, seed production**: `npx convex run seed:seedAll --prod`.
 - **First-visit guide** (`src/features/tour/`): slides, then a live tour that
   points at `data-tour` attributes, then a second one on the first exercise.
 

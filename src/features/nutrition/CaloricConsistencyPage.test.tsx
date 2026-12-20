@@ -45,7 +45,7 @@ const EMPTY_TODAY = {
 }
 
 function setToday(today: typeof EMPTY_TODAY) {
-  state.queries.set(getFunctionName(api.nutrition.getToday), today)
+  state.queries.set(getFunctionName(api.nutrition.getDay), today)
 }
 
 function renderPage() {
@@ -251,16 +251,14 @@ describe('CaloricConsistencyPage — log food', () => {
   })
 
   it('adds a searched food with a chosen number of servings', async () => {
-    state.queries.set(getFunctionName(api.foods.list), [
-      ALMONDS,
-      { ...ALMONDS, _id: 'food2', name: 'Banana' },
-    ])
+    state.queries.set(getFunctionName(api.foods.search), { exact: true, foods: [ALMONDS] })
     renderPage()
     const user = userEvent.setup()
 
     await user.type(screen.getByLabelText('Search foods'), 'alm')
-    expect(screen.queryByText('Banana')).not.toBeInTheDocument()
-    await user.click(screen.getByText('Almonds (1 oz)'))
+    // The portion sits with the numbers, where a long name can't push it out.
+    expect(await screen.findByText(/^1 oz · 164 kcal/)).toBeInTheDocument()
+    await user.click(screen.getByText('Almonds'))
 
     await user.click(screen.getByRole('button', { name: 'More servings' }))
     expect(screen.getByLabelText('Servings')).toHaveTextContent('1½')
@@ -275,32 +273,42 @@ describe('CaloricConsistencyPage — log food', () => {
   })
 
   it('says so when no food matches', async () => {
-    state.queries.set(getFunctionName(api.foods.list), [ALMONDS])
+    state.queries.set(getFunctionName(api.foods.search), { exact: false, foods: [] })
     renderPage()
     const user = userEvent.setup()
 
     await user.type(screen.getByLabelText('Search foods'), 'zzz')
-    expect(screen.getByText(/No match/)).toBeInTheDocument()
+    expect(await screen.findByText(/No match/)).toBeInTheDocument()
+  })
+
+  it('says when the results are only close', async () => {
+    state.queries.set(getFunctionName(api.foods.search), { exact: false, foods: [ALMONDS] })
+    renderPage()
+    const user = userEvent.setup()
+
+    await user.type(screen.getByLabelText('Search foods'), 'smoked almonds')
+    expect(await screen.findByText(/No exact match/)).toBeInTheDocument()
+    expect(screen.getByText('Almonds')).toBeInTheDocument()
   })
 
   it('previews the calorie total from macros as the Calories placeholder', async () => {
     renderPage()
     const user = userEvent.setup()
 
-    await user.click(screen.getByRole('button', { name: /Enter manually/ }))
+    await user.click(screen.getByRole('button', { name: 'Quick add' }))
     await user.type(screen.getByLabelText('Protein (g)'), '40')
     await user.type(screen.getByLabelText('Carbs (g)'), '50')
     await user.type(screen.getByLabelText('Fat (g)'), '20')
 
     // 40*4 + 50*4 + 20*9 = 540 — same 4/4/9 split as caloriesFromMacros.
-    expect(screen.getByText(/≈ 540 kcal from the macros above/)).toBeInTheDocument()
+    expect(screen.getByText(/≈ 540 kcal from the macros/)).toBeInTheDocument()
   })
 
   it('logs a named manual entry, leaving calories blank so the backend derives it', async () => {
     renderPage()
     const user = userEvent.setup()
 
-    await user.click(screen.getByRole('button', { name: /Enter manually/ }))
+    await user.click(screen.getByRole('button', { name: 'Quick add' }))
     await user.type(screen.getByLabelText('Food name'), 'Homemade stew')
     await user.type(screen.getByLabelText('Protein (g)'), '40')
     await user.click(screen.getByRole('button', { name: 'Log' }))
@@ -355,10 +363,116 @@ describe('CaloricConsistencyPage — log food', () => {
     renderPage()
     const user = userEvent.setup()
 
-    await user.click(screen.getByRole('button', { name: 'Remove entry' }))
+    await user.click(screen.getByRole('button', { name: 'Remove Quick add' }))
 
     expect(state.mutations.get(getFunctionName(api.nutrition.deleteEntry))).toHaveBeenCalledWith({
       foodLogId: 'log1',
     })
+  })
+
+  const USUAL = {
+    foodLogId: 'log9',
+    foodId: 'food1',
+    description: 'Almonds (1 oz)',
+    servings: 2,
+    calories: 328,
+    proteinG: 12,
+    carbsG: 12,
+    fatG: 28,
+  }
+
+  it('logs a usual in one tap, and can undo it', async () => {
+    state.queries.set(getFunctionName(api.nutrition.usuals), [USUAL])
+    const logAgain = vi.fn(() => Promise.resolve(['new1']))
+    state.mutations.set(getFunctionName(api.nutrition.logAgain), logAgain)
+    renderPage()
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole('button', { name: 'Add Almonds (1 oz) × 2' }))
+    expect(logAgain).toHaveBeenCalledWith({ entries: [{ foodLogId: 'log9' }] })
+    await user.click(await screen.findByRole('button', { name: 'Undo' }))
+    expect(state.mutations.get(getFunctionName(api.nutrition.deleteEntry))).toHaveBeenCalledWith({
+      foodLogId: 'new1',
+    })
+  })
+
+  it('starts a searched food at the amount you had last time', async () => {
+    state.queries.set(getFunctionName(api.nutrition.usuals), [USUAL])
+    state.queries.set(getFunctionName(api.foods.search), { exact: true, foods: [ALMONDS] })
+    renderPage()
+    const user = userEvent.setup()
+    // Words in any order.
+    await user.type(screen.getByLabelText('Search foods'), 'oz almonds')
+    await user.click(await screen.findByText('Almonds'))
+    expect(screen.getByLabelText('Servings')).toHaveTextContent('2')
+  })
+
+  it('logs to the day you opened', async () => {
+    renderPage()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: /^Yesterday/ }))
+    await user.click(screen.getByRole('button', { name: 'Quick add' }))
+    await user.type(screen.getByLabelText('Calories'), '300')
+    await user.click(screen.getByRole('button', { name: 'Log' }))
+
+    const call = state.mutations.get(getFunctionName(api.nutrition.logManualEntry))!.mock.calls[0]![0]
+    const expected = new Date()
+    expected.setDate(expected.getDate() - 1)
+    expect(new Date(call.loggedAt).toDateString()).toBe(expected.toDateString())
+  })
+
+  it('copies only the ticked items from the day before', async () => {
+    const entry = (id: string, description: string) => ({
+      _id: id,
+      loggedAt: Date.now(),
+      source: 'manual',
+      status: 'complete',
+      description,
+      calories: 100,
+      proteinG: null,
+      carbsG: null,
+      fatG: null,
+      fiberG: null,
+      foodId: null,
+      servings: null,
+    })
+    // The mock answers both days alike, so everything counts as already logged.
+    setToday({ ...EMPTY_TODAY, entries: [entry('a', 'Oats'), entry('b', 'Eggs')] } as never)
+    const logAgain = vi.fn((_: { entries: { foodLogId: string }[] }) => Promise.resolve(['n']))
+    state.mutations.set(getFunctionName(api.nutrition.logAgain), logAgain)
+    renderPage()
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole('button', { name: 'Copy from yesterday' }))
+    expect(screen.getByRole('button', { name: 'Add 0' })).toBeDisabled()
+    await user.click(screen.getByRole('checkbox', { name: /Eggs/ }))
+    await user.click(screen.getByRole('button', { name: 'Add 1' }))
+    expect(logAgain.mock.calls[0]![0].entries.map((e) => e.foodLogId)).toEqual(['b'])
+  })
+
+  it('says what is left, and states going over plainly', () => {
+    state.queries.set(getFunctionName(api.profiles.getMine), {
+      ...COMPLETE_PROFILE,
+      calorieTargetOverride: 2400,
+    })
+    setToday({ ...EMPTY_TODAY, totals: { ...EMPTY_TODAY.totals, calories: 1400 } })
+    const { unmount } = renderPage()
+    expect(screen.getByText('kcal left').parentElement).toHaveTextContent('1000 kcal left')
+    unmount()
+    setToday({ ...EMPTY_TODAY, totals: { ...EMPTY_TODAY.totals, calories: 2500 } })
+    renderPage()
+    expect(screen.getByText('kcal over').parentElement).toHaveTextContent('100 kcal over')
+  })
+
+  it('leaves blank days, and today so far, out of the average', () => {
+    const day = (ago: number, calories: number) => {
+      const start = new Date()
+      start.setHours(0, 0, 0, 0)
+      start.setDate(start.getDate() - ago)
+      return { ...EMPTY_TODAY.totals, start: start.getTime(), logged: calories > 0, calories }
+    }
+    state.queries.set(getFunctionName(api.nutrition.getWeek), [day(3, 2000), day(2, 0), day(1, 2200), day(0, 100)])
+    renderPage()
+    expect(screen.getByText(/Logged 3 of the last 7 days · average 2100 kcal/)).toBeInTheDocument()
   })
 })
