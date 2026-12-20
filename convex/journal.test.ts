@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from './_generated/api'
 import {
   asUser,
@@ -65,6 +65,74 @@ describe('journal comments', () => {
 
     const { page } = await user.query(api.journal.listMine, ALL)
     expect(page).toMatchObject([{ workoutId, text: 'Looking back, too light', inProgress: false }])
+  })
+})
+
+describe('journal reminders', () => {
+  /** Finishes a commented workout, with its set completed. */
+  async function trained(user: Caller, exerciseId: Id<'exercises'>, text: string) {
+    const { workoutId, workoutExerciseId, setId } = await commented(user, exerciseId, text)
+    await user.mutation(api.workouts.updateSet, { setId, weightKg: 60, reps: 5, completed: true })
+    await user.mutation(api.workouts.finish, { workoutId })
+    vi.advanceTimersByTime(86_400_000)
+    return { workoutId, workoutExerciseId }
+  }
+  const live = async (user: Caller, exerciseId: Id<'exercises'>) => {
+    const workoutId = await user.mutation(api.workouts.start, {})
+    await user.mutation(api.workouts.addExercise, { workoutId, exerciseId })
+    return workoutId
+  }
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('brings back the latest comment, only on the exercise it was about', async () => {
+    const { t, user, exerciseId } = await oneUser()
+    const squat = await createBuiltInExercise(t, 'Squat')
+    await trained(user, exerciseId, 'Older')
+    await trained(user, exerciseId, 'Go 10 kg heavier')
+    const workoutId = await live(user, squat)
+    expect(await user.query(api.journal.remindersFor, { workoutId })).toEqual([])
+
+    await user.mutation(api.workouts.addExercise, { workoutId, exerciseId })
+    expect(await user.query(api.journal.remindersFor, { workoutId })).toMatchObject([
+      { exerciseId, text: 'Go 10 kg heavier' },
+    ])
+  })
+
+  it("ignores what was written in the workout you're in", async () => {
+    const { user, exerciseId } = await oneUser()
+    const { workoutId } = await commented(user, exerciseId, 'Right now')
+    expect(await user.query(api.journal.remindersFor, { workoutId })).toEqual([])
+  })
+
+  it('is retired by training the exercise again, but not by other workouts', async () => {
+    const { t, user, exerciseId } = await oneUser()
+    const squat = await createBuiltInExercise(t, 'Squat')
+    await trained(user, exerciseId, 'Go heavier')
+    await trained(user, squat, 'Deeper')
+    const workoutId = await live(user, exerciseId)
+    expect(await user.query(api.journal.remindersFor, { workoutId })).toMatchObject([{ text: 'Go heavier' }])
+    await user.mutation(api.workouts.cancel, { workoutId })
+
+    // An emptied comment is the same as never having left one.
+    const { workoutExerciseId } = await trained(user, exerciseId, 'x')
+    await user.mutation(api.journal.save, { workoutExerciseId, text: '' })
+    const next = await live(user, exerciseId)
+    expect(await user.query(api.journal.remindersFor, { workoutId: next })).toEqual([])
+  })
+
+  it('shows nobody else yours', async () => {
+    const { t, user, exerciseId } = await oneUser()
+    await trained(user, exerciseId, 'PRIVATE')
+    const workoutId = await live(user, exerciseId)
+    const bob = asUser(t, await createUser(t, 'bob'))
+    expect(await bob.query(api.journal.remindersFor, { workoutId })).toEqual([])
+    const bobs = await live(bob, exerciseId)
+    expect(await bob.query(api.journal.remindersFor, { workoutId: bobs })).toEqual([])
   })
 })
 

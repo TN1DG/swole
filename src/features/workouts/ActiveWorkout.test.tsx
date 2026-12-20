@@ -321,6 +321,17 @@ describe('ActiveWorkout exercise options', () => {
     expect(state.mutation).toHaveBeenCalledWith({ workoutExerciseId: 'we1', text: 'Elbows in' })
   })
 
+  it('shows what you said last time, and still lets you comment', () => {
+    state.queries.set(getFunctionName(api.journal.remindersFor), [
+      { exerciseId: EXERCISE_ID, text: 'Go 10 kg heavier', startedAt: Date.now() - 86_400_000 },
+    ])
+    renderEntry('Bench Press', {})
+    expect(screen.getByRole('note', { name: 'Your last comment on Bench Press' })).toHaveTextContent(
+      'Go 10 kg heavier',
+    )
+    expect(screen.getByRole('button', { name: 'Comment on Bench Press' })).toBeInTheDocument()
+  })
+
   // Offering an empty box before the saved one arrives would overwrite it.
   it('offers no comment box until comments have loaded', () => {
     renderEntry('Bench Press', {}, null)
