@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { exportJWK, exportPKCS8, generateKeyPair } from 'jose'
+import { Scrypt } from 'lucia'
 import { api } from './_generated/api'
 import { createBackend } from './test.helpers'
 
@@ -242,5 +243,88 @@ describe('password reset', () => {
       }),
     ).rejects.toThrow(/too many/i)
     expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+})
+
+// Production sign-in broke in December 2026 because the library's pure-JS
+// Scrypt stopped fitting in the one-second auth mutation (convex/passwordHash.ts).
+// convex-test doesn't enforce that limit, so these tests can't catch the timing
+// itself. What they pin is what keeps it from coming back: new hashes are
+// PBKDF2, and accounts still on Scrypt can sign in and get moved over.
+describe('password hashing', () => {
+  async function storedSecret(t: ReturnType<typeof createBackend>, email: string) {
+    return t.run(async (ctx) => {
+      const account = await ctx.db
+        .query('authAccounts')
+        .withIndex('providerAndAccountId', (q) =>
+          q.eq('provider', 'password').eq('providerAccountId', email),
+        )
+        .unique()
+      return { id: account!._id, secret: account!.secret }
+    })
+  }
+
+  // Sign up normally, then swap the hash for one Lucia's Scrypt wrote: exactly
+  // what an account created before the change looks like.
+  async function legacyAccount(t: ReturnType<typeof createBackend>, email: string, password: string) {
+    await t.action(api.auth.signIn, {
+      provider: 'password',
+      params: { flow: 'signUp', email, password: 'placeholder-pass' },
+    })
+    const legacyHash = await new Scrypt().hash(password)
+    const { id } = await storedSecret(t, email)
+    await t.run((ctx) => ctx.db.patch(id, { secret: legacyHash }))
+    return legacyHash
+  }
+
+  it('stores new passwords as PBKDF2', async () => {
+    const t = createBackend()
+    await t.action(api.auth.signIn, {
+      provider: 'password',
+      params: { flow: 'signUp', email: 'gina@test.local', password: 'longenough123' },
+    })
+    expect((await storedSecret(t, 'gina@test.local')).secret).toMatch(/^pbkdf2_sha256\$/)
+  })
+
+  it('signs in an account still on the old Scrypt hash, and upgrades it', async () => {
+    const t = createBackend()
+    await legacyAccount(t, 'hank@test.local', 'oldschoolpass1')
+
+    const result = await t.action(api.auth.signIn, {
+      provider: 'password',
+      params: { flow: 'signIn', email: 'hank@test.local', password: 'oldschoolpass1' },
+    })
+    expect(result.tokens).toBeTruthy()
+    expect((await storedSecret(t, 'hank@test.local')).secret).toMatch(/^pbkdf2_sha256\$/)
+
+    // And the upgraded hash keeps working.
+    const again = await t.action(api.auth.signIn, {
+      provider: 'password',
+      params: { flow: 'signIn', email: 'hank@test.local', password: 'oldschoolpass1' },
+    })
+    expect(again.tokens).toBeTruthy()
+  })
+
+  it('refuses a wrong password on an old account and leaves its hash alone', async () => {
+    const t = createBackend()
+    const legacyHash = await legacyAccount(t, 'ivy@test.local', 'oldschoolpass1')
+
+    await expect(
+      t.action(api.auth.signIn, {
+        provider: 'password',
+        params: { flow: 'signIn', email: 'ivy@test.local', password: 'wrongpassword1' },
+      }),
+    ).rejects.toThrow()
+    expect((await storedSecret(t, 'ivy@test.local')).secret).toBe(legacyHash)
+  })
+
+  it('still refuses an unknown email', async () => {
+    const t = createBackend()
+    await expect(
+      t.action(api.auth.signIn, {
+        provider: 'password',
+        params: { flow: 'signIn', email: 'nobody@test.local', password: 'whatever123' },
+      }),
+    ).rejects.toThrow()
   })
 })
