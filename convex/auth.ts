@@ -1,6 +1,9 @@
 import { Password } from '@convex-dev/auth/providers/Password'
 import { convexAuth } from '@convex-dev/auth/server'
+import type { DataModel } from './_generated/dataModel'
 import { ResendOTPPasswordReset } from './emailAuth'
+import { hashPassword, verifyPassword } from './passwordHash'
+import { withLegacyHashUpgrade } from './passwordUpgrade'
 import { rateLimiter } from './rateLimiter'
 import { spendSignupChallenge } from './turnstile'
 
@@ -10,9 +13,15 @@ import { spendSignupChallenge } from './turnstile'
 // frontend; `auth` is used by http.ts to expose the auth HTTP endpoints.
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
   providers: [
-    Password({
-      reset: ResendOTPPasswordReset,
-    }),
+    // Native PBKDF2 in place of the library's pure-JS Scrypt, which no longer
+    // fits in the one-second mutation it runs in (convex/passwordHash.ts).
+    // The wrapper moves old Scrypt accounts over on their next sign-in.
+    withLegacyHashUpgrade(
+      Password<DataModel>({
+        reset: ResendOTPPasswordReset,
+        crypto: { hashSecret: hashPassword, verifySecret: verifyPassword },
+      }),
+    ),
   ],
   signIn: {
     // Tighter than the library's own default of 10/hour — this covers wrong
