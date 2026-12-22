@@ -45,9 +45,10 @@ export function AppThemeProvider({ children }: { children: React.ReactNode }) {
   }, [appearance])
 
   useEffect(() => {
-    // The browser/OS chrome around the app.
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', active.bg)
-  }, [active.bg])
+    // The browser/OS chrome around the app. The header's colour, because an installed
+    // iPhone app paints the status bar with it: the two then read as one header.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', active.surface)
+  }, [active.surface])
 
   return (
     <AppearanceContext.Provider value={context}>

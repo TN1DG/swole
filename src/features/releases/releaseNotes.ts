@@ -34,6 +34,21 @@ export const GUIDE_RELEASED_AT = Date.UTC(2026, 11, 20)
 // type instead of being re-checked at every use.
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '1.10.0',
+    // Set to the real date when promoting to main.
+    releasedAt: Date.UTC(2026, 11, 22),
+    summary: 'Fix anything you’ve logged, and a tab bar that sits lower.',
+    changes: [
+      'Edit finished workouts: change the name, weights and reps, or add and remove sets and exercises. Your records and points update to match.',
+      'The tab bar floats lower, with pages scrolling behind it. On iPhone, remove Swole from your home screen and add it again for the best fit.',
+      'Routines: duplicate or delete one from its ⋮ menu.',
+      'Rename a workout while you’re doing it: tap its name.',
+      'Delete exercises you’ve added. Past workouts keep them.',
+      'Edit the caption on a post, and comments in your Workout Journal.',
+      'Unblock people from Profile.',
+    ],
+  },
+  {
     version: '1.9.0',
     // Set to the real date when promoting to main.
     releasedAt: Date.UTC(2026, 11, 20),

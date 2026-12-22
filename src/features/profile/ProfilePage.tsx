@@ -19,6 +19,7 @@ import { AvatarUploadDialog } from './AvatarUploadDialog'
 import { AppearanceCard } from '../appearance/AppearanceCard'
 import { PushSettingsCard } from '../notifications/PushSettingsCard'
 import { TrainingAlertsCard } from '../notifications/TrainingAlertsCard'
+import { BlockedPeopleCard } from './BlockedPeopleCard'
 import { useSignOutCleanup } from '../notifications/usePushNotifications'
 import { useAvatarPicker } from './useAvatarPicker'
 import { WhatsNewDialog } from '../releases/WhatsNewDialog'
@@ -327,6 +328,7 @@ export function ProfilePage() {
       <AppearanceCard />
       <PushSettingsCard />
       <TrainingAlertsCard />
+      <BlockedPeopleCard />
 
       <Typography variant="overline" color="text.secondary" component="h2" sx={{ display: 'block', mt: 4, mb: -1 }}>
         Help

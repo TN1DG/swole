@@ -128,9 +128,21 @@ export function WorkoutDetailPage() {
         <BackIcon /> History
       </Typography>
 
-      <Typography variant="h4" sx={{ mt: 1, fontWeight: 'bold' }}>
-        {detail.name}
-      </Typography>
+      <Box sx={{ mt: 1, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
+        <Typography variant="h4" sx={{ minWidth: 0, fontWeight: 'bold', overflowWrap: 'anywhere' }}>
+          {detail.name}
+        </Typography>
+        <Button
+          component={Link}
+          to={`/history/${detail._id}/edit`}
+          variant="outlined"
+          color="inherit"
+          size="small"
+          sx={{ flexShrink: 0, minHeight: 40 }}
+        >
+          Edit
+        </Button>
+      </Box>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontVariantNumeric: 'tabular-nums' }}>
         {formatWorkoutDate(detail.startedAt)} ·{' '}
         {formatDuration((detail.endedAt ?? detail.startedAt) - detail.startedAt)} ·{' '}
@@ -146,7 +158,7 @@ export function WorkoutDetailPage() {
                 sx={{ minWidth: 0, textAlign: 'left', fontWeight: 600, color: 'primary.light' }}
               >
                 {entry.exercise.name}
-                {prSet.has(entry.exercise._id) && <> <TrophyIcon color="var(--color-pr)" label="Record" /></>}
+                {prSet.has(entry.exercise._id) && <>&nbsp;<TrophyIcon color="var(--color-pr)" label="Record" /></>}
               </ButtonBase>
               {entry.benchAngle !== undefined && (
                 <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0, ml: 'auto' }}>

@@ -52,12 +52,11 @@ export function AppLayout() {
           alignItems: 'center',
           justifyContent: 'space-between',
           borderBottom: `1px solid ${tokens.borderGlass}`,
-          bgcolor: tokens.surfaceGlass,
-          backdropFilter: 'blur(12px)',
-          WebkitBackdropFilter: 'blur(12px)',
+          // Solid, to match the status bar above it (see AppThemeProvider).
+          bgcolor: tokens.surface,
           pl: 'var(--app-gutter-left)',
           pr: 'var(--app-gutter-right)',
-          pt: 'max(1rem, env(safe-area-inset-top))',
+          pt: 'calc(env(safe-area-inset-top, 0px) + 0.5rem)',
           // Was top-padding only, which left the logo and avatar sitting
           // flush against the bottom border.
           pb: 1,
@@ -131,9 +130,9 @@ export function AppLayout() {
         </Box>
       </Box>
 
-      {/* Page content. Bottom padding clears the fixed tab bar — derived from
-          the tab bar's measured height rather than a fixed 6rem, which was
-          both a guess and noticeably more dead space than needed. */}
+      {/* Page content. It runs to the bottom of the screen, behind the tab bar, with
+          room to scroll the last of it clear. Anything pinned to the bottom of a
+          page needs --app-nav-space too. */}
       <Box
         component="main"
         sx={{
@@ -142,11 +141,13 @@ export function AppLayout() {
           overflowY: 'auto',
           overscrollBehavior: 'contain',
           // Keeps a focused field clear of the keyboard's edge and the header.
-          scrollPaddingBlock: '4rem',
+          scrollPaddingTop: '4rem',
+          scrollPaddingBottom: 'calc(var(--app-nav-space) + 4rem)',
           pl: 'var(--app-gutter-left)',
           pr: 'var(--app-gutter-right)',
           pt: 2,
-          pb: 2,
+          '--app-nav-space': keyboardOpen ? '0px' : 'calc(var(--app-nav-gap) + 64px)',
+          pb: 'calc(var(--app-nav-space) + 16px)',
         }}
       >
         <NotificationsBanner />
@@ -159,31 +160,25 @@ export function AppLayout() {
         </Suspense>
       </Box>
 
-      {/* Bottom tab bar — floating pill, inset from the screen edges. This
-          outer element is a pure padding wrapper for the horizontal gutter +
-          bottom safe-area inset; the pill look lives on the GlassCard nested
-          inside. Hidden (not unmounted) while typing: there's no room for it
-          above a keyboard, and it would sit right where a thumb is typing. */}
+      {/* Bottom tab bar: floats over the page, which scrolls behind it. Its height
+          is part of --app-nav-space, so keep the two in step. Hidden (not
+          unmounted) while typing: there's no room for it above a keyboard, and it
+          would sit right where a thumb is typing. */}
       <Box
         component="nav"
+        aria-label="Main"
         sx={{
           display: keyboardOpen ? 'none' : 'block',
-          flexShrink: 0,
-          pl: 'var(--app-gutter-left)',
-          pr: 'var(--app-gutter-right)',
-          pb: 'max(1rem, env(safe-area-inset-bottom))',
-          pt: 1,
+          position: 'absolute',
+          bottom: 'var(--app-nav-gap)',
+          left: 'var(--app-gutter-left)',
+          right: 'var(--app-gutter-right)',
+          zIndex: 3,
         }}
       >
+        {/* Solid, not glass: whatever scrolls behind would muddy the labels. */}
         <GlassCard
-          sx={{
-            mx: 'auto',
-            display: 'flex',
-            alignItems: 'center',
-            maxWidth: '32rem',
-            borderRadius: tokens.pill,
-            p: 1,
-          }}
+          sx={{ display: 'flex', alignItems: 'center', borderRadius: tokens.pill, p: 0.75, backgroundColor: tokens.surface }}
         >
           {tabs.map(({ to, label, icon: Icon }) => (
             <NavLink
@@ -201,9 +196,10 @@ export function AppLayout() {
                     minWidth: 0,
                     flexDirection: 'column',
                     alignItems: 'center',
-                    gap: 0.5,
-                    py: 0.5,
-                    fontSize: 10,
+                    justifyContent: 'center',
+                    gap: 0.25,
+                    minHeight: 48,
+                    fontSize: 11,
                     lineHeight: 1.2,
                     color: isActive ? activeColor : mutedColor,
                     transition: 'color 0.15s ease',
@@ -223,8 +219,8 @@ export function AppLayout() {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      px: 1.5,
-                      py: 0.5,
+                      px: 1.75,
+                      py: 0.25,
                       borderRadius: tokens.pill,
                       border: '1px solid transparent',
                       transition: 'background-color 0.15s ease, border-color 0.15s ease',

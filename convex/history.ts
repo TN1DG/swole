@@ -1,12 +1,13 @@
-import { v } from 'convex/values'
+import { v, ConvexError } from 'convex/values'
 import { paginationOptsValidator } from 'convex/server'
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/server'
 import { requireWriter } from './rateLimiter'
 import type { Doc, Id } from './_generated/dataModel'
-import { beatsRecord, epley1rm, setVolumeKg } from './fitness'
-import { deleteWorkoutComments } from './journal'
+import { beatsRecord, epley1rm, setVolumeKg, weakerSide } from './fitness'
+import { deleteExerciseComment, deleteWorkoutComments } from './journal'
 import { reconcileWeek } from './points'
+import { assertRange, cleanName, LIMITS } from './validation'
 import { coverOf, deleteWorkoutExercise, photoOf } from './workoutPhotos'
 
 // exerciseHistory looks at this many recent completed workouts at most, so
@@ -283,36 +284,34 @@ export const exerciseHistory = query({
 
 // ---------- mutations ----------
 
-// Rebuild an exercise's record from scratch out of remaining history.
-// Used after deleting a workout so records never point at ghost data.
-async function recomputeRecord(
+type RecordCandidate = Omit<Doc<'personalRecords'>, '_id' | '_creationTime'>
+
+// Rebuild these exercises' records from scratch by replaying what history remains,
+// oldest first. Used after a workout is deleted or edited, so records never point at
+// numbers that are gone. One walk however many exercises, since it reads all of it.
+//
+// Returns, per exercise, the workouts that beat the record as it stood then.
+async function recomputeRecords(
   ctx: MutationCtx,
   userId: Id<'users'>,
-  exerciseId: Id<'exercises'>,
+  exerciseIds: Iterable<Id<'exercises'>>,
 ) {
-  const existing = await ctx.db
-    .query('personalRecords')
-    .withIndex('by_owner_exercise', (q) =>
-      q.eq('ownerId', userId).eq('exerciseId', exerciseId),
-    )
-    .unique()
-  if (existing) await ctx.db.delete(existing._id)
+  const best = new Map<Id<'exercises'>, RecordCandidate | null>()
+  const setBy = new Map<Id<'exercises'>, Set<Id<'workouts'>>>()
+  for (const exerciseId of exerciseIds) {
+    best.set(exerciseId, null)
+    setBy.set(exerciseId, new Set())
+    const existing = await ctx.db
+      .query('personalRecords')
+      .withIndex('by_owner_exercise', (q) => q.eq('ownerId', userId).eq('exerciseId', exerciseId))
+      .unique()
+    if (existing) await ctx.db.delete(existing._id)
+  }
 
   const workouts = await ctx.db
     .query('workouts')
     .withIndex('by_owner', (q) => q.eq('ownerId', userId))
     .collect()
-
-  type RecordCandidate = {
-    ownerId: Id<'users'>
-    exerciseId: Id<'exercises'>
-    bestWeightKg: number
-    bestWeightReps: number
-    bestEst1rm: number
-    achievedAt: number
-    workoutId: Id<'workouts'>
-  }
-  let best: RecordCandidate | null = null
 
   for (const workout of workouts
     .filter((w) => w.endedAt !== undefined)
@@ -322,35 +321,186 @@ async function recomputeRecord(
       .withIndex('by_workout', (q) => q.eq('workoutId', workout._id))
       .collect()
 
-    for (const we of workoutExercises.filter((we) => we.exerciseId === exerciseId)) {
+    for (const we of workoutExercises) {
+      if (!best.has(we.exerciseId)) continue
       const sets = await ctx.db
         .query('sets')
         .withIndex('by_workoutExercise', (q) => q.eq('workoutExerciseId', we._id))
         .collect()
       for (const s of workingSets(sets).filter((s) => !s.repsEstimated)) {
-        // Read previous bests into annotated locals first — assigning `best`
-        // from an expression that references `best` trips a TS inference
-        // cycle inside loops (TS7022 / bogus `never`).
-        const prevWeight: number = best === null ? 0 : best.bestWeightKg
-        const prevReps: number = best === null ? 0 : best.bestWeightReps
-        const prev1rm: number = best === null ? 0 : best.bestEst1rm
-
-        if (best === null || beatsRecord(s.weightKg, s.reps, best)) {
-          best = {
-            ownerId: userId,
-            exerciseId,
-            bestWeightKg: Math.max(prevWeight, s.weightKg),
-            bestWeightReps: s.weightKg > prevWeight ? s.reps : prevReps,
-            bestEst1rm: Math.max(prev1rm, epley1rm(s.weightKg, s.reps)),
-            achievedAt: workout.endedAt ?? workout.startedAt,
-            workoutId: workout._id,
-          }
-        }
+        const prev = best.get(we.exerciseId) ?? null
+        if (prev !== null && !beatsRecord(s.weightKg, s.reps, prev)) continue
+        best.set(we.exerciseId, {
+          ownerId: userId,
+          exerciseId: we.exerciseId,
+          bestWeightKg: Math.max(prev?.bestWeightKg ?? 0, s.weightKg),
+          bestWeightReps: prev === null || s.weightKg > prev.bestWeightKg ? s.reps : prev.bestWeightReps,
+          bestEst1rm: Math.max(prev?.bestEst1rm ?? 0, epley1rm(s.weightKg, s.reps)),
+          achievedAt: workout.endedAt ?? workout.startedAt,
+          workoutId: workout._id,
+        })
+        setBy.get(we.exerciseId)!.add(workout._id)
       }
     }
   }
 
-  if (best) await ctx.db.insert('personalRecords', best)
+  for (const record of best.values()) if (record) await ctx.db.insert('personalRecords', record)
+  return setBy
+}
+
+const editedSet = v.object({
+  // Absent for a set added while editing.
+  setId: v.optional(v.id('sets')),
+  weightKg: v.number(),
+  reps: v.number(),
+  // Unilateral exercises send these two as well.
+  repsLeft: v.optional(v.number()),
+  repsRight: v.optional(v.number()),
+  isWarmup: v.boolean(),
+  toFailure: v.boolean(),
+})
+
+/**
+ * Saves an edited finished workout, whole. Exercises and sets left out are deleted;
+ * ones without an id are added.
+ *
+ * One mutation rather than the live workout's per-field ones, because every number
+ * here feeds records and points: they're recomputed once, in the same transaction,
+ * so nobody ever sees a workout that disagrees with them.
+ *
+ * Feed posts keep the snapshot they were published with, as in deleteWorkout.
+ */
+export const updateWorkout = mutation({
+  args: {
+    workoutId: v.id('workouts'),
+    name: v.string(),
+    exercises: v.array(
+      v.object({
+        workoutExerciseId: v.optional(v.id('workoutExercises')),
+        exerciseId: v.id('exercises'),
+        sets: v.array(editedSet),
+      }),
+    ),
+  },
+  handler: async (ctx, args) => {
+    const userId = await requireWriter(ctx)
+    const workout = await ctx.db.get(args.workoutId)
+    if (!workout || workout.ownerId !== userId) throw new ConvexError('Workout not found')
+    if (workout.endedAt === undefined) throw new ConvexError('Finish the workout first')
+
+    const name = cleanName(args.name, 80, 'Workout name')
+    if (args.exercises.length === 0) throw new ConvexError('Keep at least one exercise, or delete the workout')
+    if (args.exercises.length > LIMITS.exercisesPerWorkout) {
+      throw new ConvexError(`Max ${LIMITS.exercisesPerWorkout} exercises`)
+    }
+
+    const before = await ctx.db
+      .query('workoutExercises')
+      .withIndex('by_workout', (q) => q.eq('workoutId', args.workoutId))
+      .collect()
+    const removed = new Map(before.map((we) => [we._id, we]))
+    const affected = new Set(before.map((we) => we.exerciseId))
+
+    let volumeKg = 0
+    let setCount = 0
+    for (const [position, entry] of args.exercises.entries()) {
+      if (entry.sets.length === 0) throw new ConvexError('Every exercise needs at least one set')
+      if (entry.sets.length > LIMITS.setsPerExercise) {
+        throw new ConvexError(`Max ${LIMITS.setsPerExercise} sets per exercise`)
+      }
+
+      let workoutExerciseId = entry.workoutExerciseId
+      let unilateral = false
+      if (workoutExerciseId !== undefined) {
+        // Also catches one listed twice, and one from another workout.
+        const existing = removed.get(workoutExerciseId)
+        if (!existing) throw new ConvexError('Exercise not found')
+        removed.delete(workoutExerciseId)
+        unilateral = existing.unilateral ?? false
+        if (existing.position !== position) await ctx.db.patch(workoutExerciseId, { position })
+      } else {
+        const exercise = await ctx.db.get(entry.exerciseId)
+        if (!exercise || (exercise.ownerId !== undefined && exercise.ownerId !== userId)) {
+          throw new ConvexError('Exercise not found')
+        }
+        affected.add(entry.exerciseId)
+        workoutExerciseId = await ctx.db.insert('workoutExercises', {
+          workoutId: args.workoutId,
+          exerciseId: entry.exerciseId,
+          position,
+        })
+      }
+
+      const oldSets = new Map(
+        (
+          await ctx.db
+            .query('sets')
+            .withIndex('by_workoutExercise', (q) => q.eq('workoutExerciseId', workoutExerciseId))
+            .collect()
+        ).map((s) => [s._id, s]),
+      )
+      for (const [index, edited] of entry.sets.entries()) {
+        const old = edited.setId && oldSets.get(edited.setId)
+        if (edited.setId && !old) throw new ConvexError('Set not found')
+        if (old) oldSets.delete(old._id)
+
+        const cleaned = cleanSet(edited, unilateral)
+        const fields = {
+          ...cleaned,
+          setNumber: index + 1,
+          completed: true,
+          // Still Swole's guess unless the count was changed.
+          repsEstimated:
+            old?.repsEstimated &&
+            old.reps === cleaned.reps &&
+            old.repsLeft === cleaned.repsLeft &&
+            old.repsRight === cleaned.repsRight
+              ? true
+              : undefined,
+        }
+        if (old) await ctx.db.patch(old._id, fields)
+        else await ctx.db.insert('sets', { workoutExerciseId, ...fields })
+
+        setCount++
+        if (!fields.isWarmup && fields.weightKg > 0 && fields.reps > 0) volumeKg += setVolumeKg(fields)
+      }
+      for (const s of oldSets.values()) await ctx.db.delete(s._id)
+    }
+
+    for (const we of removed.values()) {
+      const sets = await ctx.db
+        .query('sets')
+        .withIndex('by_workoutExercise', (q) => q.eq('workoutExerciseId', we._id))
+        .collect()
+      for (const s of sets) await ctx.db.delete(s._id)
+      await deleteWorkoutExercise(ctx, we)
+      await deleteExerciseComment(ctx, we._id)
+    }
+
+    const setBy = await recomputeRecords(ctx, userId, affected)
+    const prCount = [...setBy.values()].filter((ids) => ids.has(args.workoutId)).length
+    await ctx.db.patch(args.workoutId, { name, volumeKg, setCount, prCount })
+    // After the patch: it re-reads this row to price the week.
+    await reconcileWeek(ctx, userId, workout.startedAt)
+  },
+})
+
+function cleanSet(
+  set: { weightKg: number; reps: number; repsLeft?: number; repsRight?: number; isWarmup: boolean; toFailure: boolean },
+  unilateral: boolean,
+) {
+  if (set.isWarmup && set.toFailure) throw new ConvexError('A set cannot be both a warm-up and to failure')
+  const count = (n: number) => Math.round(assertRange(n, 0, LIMITS.reps, 'Reps'))
+  const left = count(set.repsLeft ?? set.reps)
+  const right = count(set.repsRight ?? set.reps)
+  return {
+    weightKg: assertRange(set.weightKg, 0, LIMITS.weightKg, 'Weight'),
+    reps: unilateral ? weakerSide(left, right) : count(set.reps),
+    repsLeft: unilateral ? left : undefined,
+    repsRight: unilateral ? right : undefined,
+    isWarmup: set.isWarmup,
+    toFailure: set.toFailure || undefined,
+  }
 }
 
 // Delete a completed workout and its children, then fix affected records.
@@ -421,8 +571,6 @@ export const deleteWorkout = mutation({
       await ctx.db.patch(post._id, { workoutId: undefined })
     }
 
-    for (const exerciseId of affectedExerciseIds) {
-      await recomputeRecord(ctx, userId, exerciseId)
-    }
+    await recomputeRecords(ctx, userId, affectedExerciseIds)
   },
 })

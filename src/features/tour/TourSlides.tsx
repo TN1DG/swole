@@ -52,7 +52,7 @@ export function TourSlides({ onSkip, onStartTour }: { onSkip: () => void; onStar
           flexDirection: 'column',
           px: 2.5,
           pt: 'max(0.75rem, env(safe-area-inset-top))',
-          pb: 'max(1rem, env(safe-area-inset-bottom))',
+          pb: 'max(1rem, var(--app-safe-bottom))',
         }}
       >
         <Box sx={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

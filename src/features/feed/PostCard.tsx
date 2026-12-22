@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
-import { Box, Button, IconButton, Menu, MenuItem, Typography } from '@mui/material'
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Menu, MenuItem, TextField, Typography } from '@mui/material'
 import { api } from '../../../convex/_generated/api'
 import { formatDuration } from '../../../convex/fitness'
+import { LIMITS } from '../../../convex/validation'
 import { formatWorkoutDate } from '../../lib/dates'
 import { errorMessage } from '../../lib/errors'
 import { postLink, shareLink } from '../../lib/shareLink'
@@ -67,6 +68,9 @@ export function PostCard({ post }: { post: FeedPost }) {
 
   const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const editCaption = useMutation(api.feed.editCaption)
+  // The caption being edited; null while closed.
+  const [captionDraft, setCaptionDraft] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [linkCopied, setLinkCopied] = useState(false)
 
@@ -226,14 +230,27 @@ export function PostCard({ post }: { post: FeedPost }) {
 
       <Menu anchorEl={menuAnchor} open={menuAnchor !== null} onClose={() => setMenuAnchor(null)}>
         {post.isMine ? (
-          <MenuItem
-            onClick={() => {
-              setMenuAnchor(null)
-              setConfirmDelete(true)
-            }}
-          >
-            Delete post
-          </MenuItem>
+          [
+            <MenuItem
+              key="edit"
+              onClick={() => {
+                setMenuAnchor(null)
+                setCaptionDraft(post.caption ?? '')
+              }}
+            >
+              {post.caption ? 'Edit caption' : 'Add a caption'}
+            </MenuItem>,
+            <MenuItem
+              key="delete"
+              sx={{ color: 'error.main' }}
+              onClick={() => {
+                setMenuAnchor(null)
+                setConfirmDelete(true)
+              }}
+            >
+              Delete post
+            </MenuItem>,
+          ]
         ) : (
           [
             <MenuItem
@@ -253,6 +270,43 @@ export function PostCard({ post }: { post: FeedPost }) {
           ]
         )}
       </Menu>
+
+      <Dialog
+        open={captionDraft !== null}
+        onClose={() => setCaptionDraft(null)}
+        fullWidth
+        slotProps={{ paper: { sx: { borderRadius: corner(16) } } }}
+      >
+        <DialogTitle>Edit caption</DialogTitle>
+        <DialogContent>
+          <TextField
+            autoFocus
+            fullWidth
+            multiline
+            minRows={2}
+            maxRows={6}
+            value={captionDraft ?? ''}
+            onChange={(e) => setCaptionDraft(e.target.value)}
+            placeholder="Say something about it"
+            slotProps={{ htmlInput: { 'aria-label': 'Caption', maxLength: LIMITS.postCaptionMaxLength } }}
+          />
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button color="inherit" onClick={() => setCaptionDraft(null)}>
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            onClick={() => {
+              const caption = captionDraft ?? ''
+              setCaptionDraft(null)
+              void run(() => editCaption({ postId: post._id, caption }))
+            }}
+          >
+            Save
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <ConfirmDialog
         open={confirmDelete}

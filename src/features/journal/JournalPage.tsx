@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, usePaginatedQuery } from 'convex/react'
-import { Box, Button, IconButton, Typography } from '@mui/material'
+import { Box, Button, ButtonBase, IconButton, Typography } from '@mui/material'
 import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -9,13 +9,16 @@ import { GlassTile } from '../../components/GlassTile'
 import { LoadingRows } from '../../components/LoadingRows'
 import { BackIcon, ClipboardIcon, CloseIcon } from '../../components/icons'
 import { formatWorkoutDate } from '../../lib/dates'
+import { CommentField } from '../workouts/ExerciseComment'
 
 /** Every comment you've left on an exercise, newest first. Only ever your own. */
 export function JournalPage() {
   const { results, status, loadMore } = usePaginatedQuery(api.journal.listMine, {}, { initialNumItems: 30 })
   const remove = useMutation(api.journal.remove)
+  const update = useMutation(api.journal.update)
   const [deleting, setDeleting] = useState<Id<'journalEntries'> | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [editing, setEditing] = useState<Id<'journalEntries'> | null>(null)
+  const [failed, setFailed] = useState<'save' | 'delete' | null>(null)
 
   // Comments arrive in the order written, so a workout's sit together.
   const groups: (typeof results)[] = []
@@ -38,7 +41,7 @@ export function JournalPage() {
       </Typography>
       {failed && (
         <Typography role="alert" variant="body2" color="error" sx={{ mt: 1 }}>
-          Couldn't delete that. Check your connection and try again.
+          Couldn't {failed} that. Check your connection and try again.
         </Typography>
       )}
 
@@ -73,13 +76,34 @@ export function JournalPage() {
                       <Typography variant="body2" sx={{ fontWeight: 600 }}>
                         {entry.exerciseName}
                       </Typography>
-                      <Typography
-                        variant="body2"
-                        color="text.secondary"
-                        sx={{ overflowWrap: 'anywhere', whiteSpace: 'pre-line' }}
-                      >
-                        {entry.text}
-                      </Typography>
+                      {editing === entry._id ? (
+                        <CommentField
+                          name={entry.exerciseName}
+                          text={entry.text}
+                          autoFocus
+                          onSave={(text) => update({ entryId: entry._id, text })}
+                          onSaveError={() => setFailed('save')}
+                          onDone={() => setEditing(null)}
+                        />
+                      ) : (
+                        <ButtonBase
+                          aria-label={`Edit your comment on ${entry.exerciseName}`}
+                          onClick={() => {
+                            setFailed(null)
+                            setEditing(entry._id)
+                          }}
+                          sx={{ width: '100%', minHeight: 36, justifyContent: 'flex-start', textAlign: 'left' }}
+                        >
+                          <Typography
+                            component="span"
+                            variant="body2"
+                            color="text.secondary"
+                            sx={{ minWidth: 0, overflowWrap: 'anywhere', whiteSpace: 'pre-line' }}
+                          >
+                            {entry.text}
+                          </Typography>
+                        </ButtonBase>
+                      )}
                     </Box>
                     <IconButton
                       size="small"
@@ -110,8 +134,8 @@ export function JournalPage() {
         destructive
         onConfirm={() => {
           if (!deleting) return
-          setFailed(false)
-          remove({ entryId: deleting }).catch(() => setFailed(true))
+          setFailed(null)
+          remove({ entryId: deleting }).catch(() => setFailed('delete'))
         }}
       />
     </Box>

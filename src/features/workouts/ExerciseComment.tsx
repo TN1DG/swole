@@ -8,18 +8,23 @@ import { LIMITS } from '../../../convex/validation'
 /** An exercise's private comment, saved when you leave the field. */
 export function ExerciseComment({
   workoutExerciseId,
-  name,
-  text,
-  autoFocus = false,
-  onSaveError,
-}: {
-  workoutExerciseId: Id<'workoutExercises'>
+  ...props
+}: Omit<FieldProps, 'onSave'> & { workoutExerciseId: Id<'workoutExercises'> }) {
+  const save = useMutation(api.journal.save)
+  return <CommentField {...props} onSave={(text) => save({ workoutExerciseId, text })} />
+}
+
+type FieldProps = {
   name: string
   text: string
   autoFocus?: boolean
+  onSave: (text: string) => Promise<unknown>
   onSaveError: () => void
-}) {
-  const save = useMutation(api.journal.save)
+  /** Called once you leave the field. */
+  onDone?: () => void
+}
+
+export function CommentField({ name, text, autoFocus = false, onSave, onSaveError, onDone }: FieldProps) {
   const [draft, setDraft] = useState(text)
   // What the server has or is being sent, so nothing is saved twice.
   const saved = useRef(text)
@@ -30,7 +35,7 @@ export function ExerciseComment({
     if (next === saved.current) return
     const previous = saved.current
     saved.current = next
-    save({ workoutExerciseId, text: next }).catch(() => {
+    onSave(next).catch(() => {
       saved.current = previous
       onSaveError()
     })
@@ -45,7 +50,10 @@ export function ExerciseComment({
     <TextField
       value={draft}
       onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
+      onBlur={() => {
+        commit()
+        onDone?.()
+      }}
       autoFocus={autoFocus}
       multiline
       maxRows={5}

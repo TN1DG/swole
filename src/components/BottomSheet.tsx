@@ -30,7 +30,7 @@ export function BottomSheet({
               // Sits on top of the keyboard rather than behind it.
               bottom: 'var(--app-bottom-inset, 0px)',
               maxHeight: 'calc(var(--app-height, 100svh) * 0.85)',
-              pb: keyboardOpen ? '1rem' : 'max(1rem, env(safe-area-inset-bottom))',
+              pb: keyboardOpen ? '1rem' : 'max(1rem, var(--app-safe-bottom))',
             },
             ...(Array.isArray(paperSx) ? paperSx : [paperSx]),
           ],

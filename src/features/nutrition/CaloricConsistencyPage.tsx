@@ -324,7 +324,7 @@ export function CaloricConsistencyPage() {
           }}
           message={notice.message}
           // Clear of the tab bar.
-          style={{ bottom: 'calc(6rem + env(safe-area-inset-bottom))' }}
+          style={{ bottom: 'calc(var(--app-nav-gap) + 72px)' }}
           action={
             notice.undo && (
               <Button
