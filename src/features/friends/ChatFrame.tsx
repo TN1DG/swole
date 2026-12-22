@@ -6,7 +6,7 @@ import { AppShell } from '../../components/AppShell'
 // 1:1 chats (ChatShell) and clan chat (ClanChatPage).
 export function ChatFrame({ header, children }: { header: React.ReactNode; children: React.ReactNode }) {
   return (
-    <AppShell>
+    <AppShell data-chat>
       <Box
         component="header"
         sx={{

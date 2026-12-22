@@ -375,6 +375,9 @@ export default defineSchema({
     muscleGroup: v.string(),
     equipment: v.optional(v.string()),
     isCustom: v.boolean(),
+    // Deleted by its owner while workouts or routines still used it: hidden from
+    // the library, kept so those keep their names. See exercises.ts:remove.
+    archivedAt: v.optional(v.number()),
   }).index('by_owner', ['ownerId']),
 
   // A reusable workout template.

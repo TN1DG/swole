@@ -50,7 +50,7 @@ function Viewer({
             display: 'flex',
             gap: 1,
             p: 2,
-            pb: 'max(1rem, env(safe-area-inset-bottom))',
+            pb: 'max(1rem, var(--app-safe-bottom))',
             bgcolor: 'background.default',
           }}
         >

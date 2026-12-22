@@ -72,6 +72,8 @@ export function NotificationsBanner() {
   const lines = undismissed.filter((n) => n.kind !== 'friend_training' || n === training[0])
   const current = lines[0]
   if (!current) return null
+  // The page itself lists them.
+  if (pathname === '/notifications') return null
   // Mid-workout the screen belongs to the workout. The bell still shows a dot.
   if (pathname === '/' && active) return null
 

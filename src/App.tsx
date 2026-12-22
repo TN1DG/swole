@@ -22,6 +22,9 @@ const HistoryPage = lazy(() =>
 const WorkoutDetailPage = lazy(() =>
   import('./features/history/WorkoutDetailPage').then((m) => ({ default: m.WorkoutDetailPage })),
 )
+const EditWorkoutPage = lazy(() =>
+  import('./features/history/EditWorkoutPage').then((m) => ({ default: m.EditWorkoutPage })),
+)
 const SharePage = lazy(() =>
   import('./features/share/SharePage').then((m) => ({ default: m.SharePage })),
 )
@@ -151,6 +154,7 @@ export default function App() {
                 <Route path="/" element={<WorkoutsPage />} />
                 <Route path="/history" element={<HistoryPage />} />
                 <Route path="/history/:workoutId" element={<WorkoutDetailPage />} />
+                <Route path="/history/:workoutId/edit" element={<EditWorkoutPage />} />
                 <Route path="/share/:workoutId" element={<SharePage />} />
                 {/* 3 segments vs 2, so these can never collide. */}
                 <Route path="/feed/compose/:workoutId" element={<ComposePostPage />} />

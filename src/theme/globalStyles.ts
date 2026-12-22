@@ -1,4 +1,5 @@
 import type { CSSObject } from '@mui/material/styles'
+import { contrastRatio } from './contrast'
 import { cssVarsFor } from './cssVars'
 import { themeMode, type AppTheme } from './presets'
 
@@ -18,6 +19,10 @@ export const buildGlobalStyles = (theme: AppTheme): CSSObject => ({
     // shared value rather than a hardcoded 16px in each place.
     '--app-gutter-left': 'max(1rem, env(safe-area-inset-left))',
     '--app-gutter-right': 'max(1rem, env(safe-area-inset-right))',
+    // Overridden by lib/appViewport.ts where iOS has already left the room.
+    '--app-safe-bottom': 'env(safe-area-inset-bottom, 0px)',
+    // Under the floating tab bar. About 21px on an iPhone, where iOS puts its own.
+    '--app-nav-gap': 'max(12px, calc(env(safe-area-inset-bottom, 0px) - 13px))',
     ...cssVarsFor(theme),
   },
   'html, body, #root': {
@@ -38,6 +43,11 @@ export const buildGlobalStyles = (theme: AppTheme): CSSObject => ({
   },
   'html.app-shell, html.app-shell body': {
     overflow: 'hidden',
+  },
+  // The strip iOS leaves under an installed app can't be drawn in, but it does
+  // take this colour, so in a chat it reads as the lower part of the message box.
+  'html.app-shell.app-bottom-strip:has([data-chat])': {
+    backgroundColor: theme.surface,
   },
   // Dialogs centre themselves in, and stay within, what the keyboard leaves.
   '.MuiDialog-container': {
@@ -106,9 +116,10 @@ export const buildGlobalStyles = (theme: AppTheme): CSSObject => ({
     position: 'relative',
     zIndex: 1,
   },
-  // An installed iPhone app always gets white clock and battery text (the
-  // black-translucent status bar in index.html), which a light theme would hide.
-  // So light themes put a dark strip behind it. Touch-callout is iOS only.
+  // An icon added before 1.10.0 keeps the black-translucent status bar for good:
+  // white clock and battery text over the page, which a light theme would hide. So
+  // light themes put their accent behind it. Newer icons have no top inset, so this
+  // has no height there. Touch-callout is iOS only.
   ...(themeMode(theme) === 'light' && {
     '@supports (-webkit-touch-callout: none)': {
       '@media (display-mode: standalone)': {
@@ -120,7 +131,7 @@ export const buildGlobalStyles = (theme: AppTheme): CSSObject => ({
           height: 'env(safe-area-inset-top)',
           zIndex: 2000,
           pointerEvents: 'none',
-          backgroundColor: theme.text,
+          backgroundColor: contrastRatio(theme.accent, '#ffffff') >= 3 ? theme.accent : theme.text,
         },
       },
     },

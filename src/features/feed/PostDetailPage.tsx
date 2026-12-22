@@ -7,6 +7,8 @@ import type { Id } from '../../../convex/_generated/dataModel'
 import { formatWorkoutDate } from '../../lib/dates'
 import { errorMessage } from '../../lib/errors'
 import { Avatar } from '../../components/Avatar'
+import { GlassCard } from '../../components/GlassCard'
+import { tokens } from '../../theme/tokens'
 import { PostCard } from './PostCard'
 import { LIMITS } from '../../../convex/validation'
 import { BackIcon, CloseIcon } from '../../components/icons'
@@ -22,7 +24,7 @@ export function PostDetailPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const text = draft.trim()
     if (!text || !postId) return
@@ -104,26 +106,12 @@ export function PostDetailPage() {
         </Typography>
       )}
 
-      {/* Sticks to the bottom of the page's own scroll region — AppLayout's
-          `main` is the scrolling element (the nav is fixed layout chrome
-          outside it), so `bottom: 0` is flush against the content area. */}
-      <Box
+      {/* Floats just above the tab bar. `main` is the scrolling element, and its
+          padding already keeps this clear of the bar. */}
+      <GlassCard
         component="form"
         onSubmit={handleSubmit}
-        sx={{
-          position: 'sticky',
-          bottom: 0,
-          ml: 'calc(-1 * var(--app-gutter-left))',
-          mr: 'calc(-1 * var(--app-gutter-right))',
-          pl: 'var(--app-gutter-left)',
-          pr: 'var(--app-gutter-right)',
-          py: 1,
-          mt: 2,
-          display: 'flex',
-          gap: 1,
-          bgcolor: 'rgb(var(--color-surface-rgb) / 0.9)',
-          backdropFilter: 'blur(4px)',
-        }}
+        sx={{ position: 'sticky', bottom: -8, mt: 2, p: 1, display: 'flex', gap: 1, backgroundColor: tokens.surface }}
       >
         <TextField
           value={draft}
@@ -136,7 +124,7 @@ export function PostDetailPage() {
         <Button type="submit" variant="contained" disabled={busy || !draft.trim()} sx={{ flexShrink: 0 }}>
           Post
         </Button>
-      </Box>
+      </GlassCard>
     </Box>
   )
 }
