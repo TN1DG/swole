@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery } from 'convex/react'
 import { Box, Button, Typography } from '@mui/material'
@@ -19,8 +19,24 @@ export function WorkoutsPage() {
   const start = useMutation(api.workouts.start)
   const routines = useQuery(api.routines.list)
   const startFromRoutine = useMutation(api.routines.startFromRoutine)
+  const [startError, setStartError] = useState(false)
+  const starting = useRef(false)
   const [summary, setSummary] = useState<FinishSummary | null>(null)
   const { formatWeightWithUnit } = useWeightUnit()
+
+  // One at a time, so a double tap can't start two things.
+  async function begin(action: () => Promise<unknown>) {
+    if (starting.current) return
+    starting.current = true
+    setStartError(false)
+    try {
+      await action()
+    } catch {
+      setStartError(true)
+    } finally {
+      starting.current = false
+    }
+  }
 
   if (active === undefined) {
     return (
@@ -96,24 +112,34 @@ export function WorkoutsPage() {
         fullWidth
         sx={{ mt: 2 }}
         data-tour="start-workout"
-        onClick={() => void start({ localHour: new Date().getHours() })}
+        onClick={() => void begin(() => start({ localHour: new Date().getHours() }))}
       >
         Start Empty Workout
       </Button>
+      {startError && (
+        <Typography role="alert" variant="body2" color="error" sx={{ mt: 1.5 }}>
+          Couldn't start your workout. Check your connection and try again.
+        </Typography>
+      )}
 
       {/* Quick start from a routine */}
       {routines && routines.length > 0 && (
         <>
-          <Typography variant="overline" color="text.secondary" component="h2" sx={{ display: 'block', mt: 4 }}>
-            Routines
-          </Typography>
-          <Box sx={{ mt: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <Box sx={{ mt: 3, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Typography variant="overline" color="text.secondary" component="h2">
+              Routines
+            </Typography>
+            <Button component={Link} to="/library" size="small" sx={{ minHeight: 44, mr: -0.5 }}>
+              Manage
+            </Button>
+          </Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             {routines.map((routine) => (
               <GlassTile
                 key={routine._id}
                 component="button"
-                onClick={() => void startFromRoutine({ routineId: routine._id })}
-                sx={{ px: 2, py: 1.5, textAlign: 'left', border: 'none', cursor: 'pointer', font: 'inherit', color: 'inherit' }}
+                onClick={() => void begin(() => startFromRoutine({ routineId: routine._id }))}
+                sx={{ px: 2, py: 1.5, textAlign: 'left', cursor: 'pointer', font: 'inherit', color: 'inherit' }}
               >
                 <Typography sx={{ fontWeight: 600 }}>{routine.name}</Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>

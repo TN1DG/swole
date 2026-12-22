@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { trackAppViewport, useKeyboardOpen } from './appViewport'
+import { bottomStrip, trackAppViewport, useKeyboardOpen } from './appViewport'
 
 // A real phone keyboard can't be reproduced here. This covers what the app does
 // with what the browser reports; the real keyboard still needs a phone.
@@ -145,5 +145,31 @@ describe('appViewport', () => {
 
     vi.stubGlobal('visualViewport', undefined)
     expect(() => trackAppViewport()()).not.toThrow()
+  })
+})
+
+// Sizes from an iPhone 16 Pro: https://bugs.webkit.org/show_bug.cgi?id=313800
+describe('bottomStrip', () => {
+  const portrait = { width: 402, height: 812 }
+  beforeEach(() => {
+    vi.stubGlobal('screen', { width: 402, height: 874 })
+    vi.stubGlobal('navigator', { standalone: true })
+  })
+
+  it('finds the strip iOS leaves under an installed app', () => {
+    expect(bottomStrip(portrait, 62)).toBe(62)
+  })
+
+  it('is 0 when the app reaches the bottom', () => {
+    expect(bottomStrip({ width: 402, height: 874 }, 62)).toBe(0)
+    // Starts below the status bar instead: just as short, but not at the bottom.
+    expect(bottomStrip(portrait, 0)).toBe(0)
+  })
+
+  it('is 0 in landscape, with something else covering the screen, and in a browser', () => {
+    expect(bottomStrip({ width: 874, height: 402 }, 62)).toBe(0)
+    expect(bottomStrip({ width: 402, height: 480 }, 62)).toBe(0)
+    vi.stubGlobal('navigator', {})
+    expect(bottomStrip(portrait, 62)).toBe(0)
   })
 })

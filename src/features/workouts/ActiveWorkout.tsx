@@ -3,7 +3,7 @@ import { useMutation, useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import { Box, Button, ButtonBase, IconButton, TextField, Typography } from '@mui/material'
 import { api } from '../../../convex/_generated/api'
-import type { Doc } from '../../../convex/_generated/dataModel'
+import type { Doc, Id } from '../../../convex/_generated/dataModel'
 import { beatsRecord, behindRecord, epley1rm, formatDuration, setVolumeKg } from '../../../convex/fitness'
 import { LIMITS } from '../../../convex/validation'
 import { useWeightUnit } from '../../lib/useWeightUnit'
@@ -129,10 +129,8 @@ export function ActiveWorkout({ workout, onFinished }: Props) {
 
       {/* Header: name + live stats, finish/cancel */}
       <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
-        <Box>
-          <Typography variant="h5" component="h1" sx={{ fontWeight: 'bold' }}>
-            {workout.name}
-          </Typography>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <WorkoutName workoutId={workout._id} name={workout.name} onSaveError={reportSaveError} />
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontVariantNumeric: 'tabular-nums' }}>
             <ElapsedTimer since={workout.startedAt} /> · {formatWeightWithUnit(volume)} ·{' '}
             {doneSets.length} sets
@@ -143,7 +141,7 @@ export function ActiveWorkout({ workout, onFinished }: Props) {
           disabled={finishing}
           data-tour="finish-workout"
           onClick={handleFinish}
-          sx={{ bgcolor: 'success.main', color: 'success.contrastText', '&:hover': { bgcolor: 'success.main' } }}
+          sx={{ flexShrink: 0, bgcolor: 'success.main', color: 'success.contrastText', '&:hover': { bgcolor: 'success.main' } }}
         >
           Finish
         </Button>
@@ -222,6 +220,55 @@ export function ActiveWorkout({ workout, onFinished }: Props) {
         }}
       />
     </Box>
+  )
+}
+
+// The heading, until tapped.
+function WorkoutName({
+  workoutId,
+  name,
+  onSaveError,
+}: {
+  workoutId: Id<'workouts'>
+  name: string
+  onSaveError: () => void
+}) {
+  const rename = useMutation(api.workouts.rename)
+  const [draft, setDraft] = useState<string | null>(null)
+
+  function commit() {
+    const next = draft?.trim()
+    setDraft(null)
+    if (next && next !== name) rename({ workoutId, name: next }).catch(onSaveError)
+  }
+
+  if (draft !== null) {
+    return (
+      <TextField
+        autoFocus
+        fullWidth
+        size="small"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') commit()
+          if (e.key === 'Escape') setDraft(null)
+        }}
+        slotProps={{ htmlInput: { 'aria-label': 'Workout name', maxLength: 80, enterKeyHint: 'done' } }}
+      />
+    )
+  }
+  return (
+    <Typography variant="h5" component="h1" sx={{ fontWeight: 'bold' }}>
+      <ButtonBase
+        aria-label={`${name}: rename workout`}
+        onClick={() => setDraft(name)}
+        sx={{ font: 'inherit', textAlign: 'left', overflowWrap: 'anywhere' }}
+      >
+        {name}
+      </ButtonBase>
+    </Typography>
   )
 }
 

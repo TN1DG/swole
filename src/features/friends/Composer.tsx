@@ -127,7 +127,7 @@ export function Composer({
         pl: 'var(--app-gutter-left)',
         pr: 'var(--app-gutter-right)',
         pt: 1,
-        pb: 'max(0.5rem, env(safe-area-inset-bottom))',
+        pb: 'max(0.5rem, var(--app-safe-bottom))',
       }}
     >
       {error && (

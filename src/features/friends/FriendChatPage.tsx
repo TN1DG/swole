@@ -164,7 +164,7 @@ export function FriendChatPage() {
         <Typography
           variant="body2"
           color="text.secondary"
-          sx={{ flexShrink: 0, textAlign: 'center', pt: 2, pb: 'max(1rem, env(safe-area-inset-bottom))' }}
+          sx={{ flexShrink: 0, textAlign: 'center', pt: 2, pb: 'max(1rem, var(--app-safe-bottom))' }}
         >
           You're no longer friends, so you can't send messages here.
         </Typography>
