@@ -14,7 +14,7 @@ export function setBadge(set: SetLike): string | number {
   return set.isWarmup ? 'W' : set.toFailure ? 'F' : set.setNumber
 }
 
-export function setBadgeColor(set: SetLike): string {
+export function setBadgeColor(set: Pick<SetLike, 'isWarmup' | 'toFailure'>): string {
   return set.isWarmup ? 'pr.main' : set.toFailure ? 'error.main' : 'text.secondary'
 }
 

@@ -9,6 +9,7 @@ import { BarbellIcon, HeartFilledIcon, HeartOutlineIcon, PlateIcon, TrophyIcon }
 import { ExerciseForm } from './ExerciseForm'
 import { ProgressChart } from './ProgressChart'
 import { BottomSheet } from '../../components/BottomSheet'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { GlassTile } from '../../components/GlassTile'
 import { noScrollbarSx } from '../../theme/noScrollbar'
 import { corner } from '../../theme/tokens'
@@ -26,7 +27,10 @@ export function ExerciseDetail({ exercise, record, onClose }: Props) {
   const history = useQuery(api.history.exerciseHistory, { exerciseId: exercise._id })
   const isFavorited = useQuery(api.favorites.isFavorited, { exerciseId: exercise._id })
   const toggleFavorite = useMutation(api.favorites.toggle)
+  const removeExercise = useMutation(api.exercises.remove)
   const [editOpen, setEditOpen] = useState(false)
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
+  const [deleteFailed, setDeleteFailed] = useState(false)
   const { unit, toDisplay, formatWeightWithUnit } = useWeightUnit()
 
   // The chart plots display units too — leaving its axis in kg under tiles
@@ -172,6 +176,36 @@ export function ExerciseDetail({ exercise, record, onClose }: Props) {
           </Box>
         </>
       )}
+
+      {/* An archived one is already gone from the library. */}
+      {exercise.isCustom && exercise.archivedAt === undefined && (
+        <Button
+          variant="outlined"
+          color="inherit"
+          fullWidth
+          sx={{ mt: 3, flexShrink: 0, color: 'error.main' }}
+          onClick={() => setConfirmDeleteOpen(true)}
+        >
+          Delete Exercise
+        </Button>
+      )}
+      {deleteFailed && (
+        <Typography role="alert" variant="body2" color="error" sx={{ mt: 1 }}>
+          Couldn't delete it. Check your connection and try again.
+        </Typography>
+      )}
+      <ConfirmDialog
+        open={confirmDeleteOpen}
+        onClose={() => setConfirmDeleteOpen(false)}
+        title={`Delete ${exercise.name}?`}
+        description="It leaves your library. Workouts, records and routines that already use it keep it."
+        confirmLabel="Delete"
+        destructive
+        onConfirm={() => {
+          setDeleteFailed(false)
+          removeExercise({ id: exercise._id }).then(onClose, () => setDeleteFailed(true))
+        }}
+      />
 
       {editOpen && <ExerciseForm initial={exercise} onClose={() => setEditOpen(false)} />}
     </BottomSheet>

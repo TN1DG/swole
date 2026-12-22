@@ -26,8 +26,9 @@ export async function getOwnedWorkout(ctx: MutationCtx, workoutId: Id<'workouts'
   return { userId, workout }
 }
 
-// Same, but also rejects completed workouts — history must stay immutable
-// (records are computed at finish time and would silently drift otherwise).
+// Same, but also rejects completed workouts: records and points are computed at
+// finish time and would silently drift. Finished ones are changed as a whole by
+// history.updateWorkout, which recomputes both.
 async function getOwnedActiveWorkout(ctx: MutationCtx, workoutId: Id<'workouts'>) {
   const result = await getOwnedWorkout(ctx, workoutId)
   if (result.workout.endedAt !== undefined) {

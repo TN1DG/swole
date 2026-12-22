@@ -19,6 +19,7 @@ import { AvatarUploadDialog } from './AvatarUploadDialog'
 import { AppearanceCard } from '../appearance/AppearanceCard'
 import { PushSettingsCard } from '../notifications/PushSettingsCard'
 import { TrainingAlertsCard } from '../notifications/TrainingAlertsCard'
+import { BlockedPeopleCard } from './BlockedPeopleCard'
 import { SpotifyCard } from '../spotify/SpotifyCard'
 import { NowPlayingCard } from '../spotify/NowPlayingCard'
 import { useSignOutCleanup } from '../notifications/usePushNotifications'
@@ -330,6 +331,7 @@ export function ProfilePage() {
       <PushSettingsCard />
       <TrainingAlertsCard />
       <SpotifyCard />
+      <BlockedPeopleCard />
       <NowPlayingCard userId={profile!.userId} isSelf />
 
       <Typography variant="overline" color="text.secondary" component="h2" sx={{ display: 'block', mt: 4, mb: -1 }}>

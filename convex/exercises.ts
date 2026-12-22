@@ -1,6 +1,7 @@
 import { v } from 'convex/values'
 import { getAuthUserId } from '@convex-dev/auth/server'
-import { internalMutation, mutation, query } from './_generated/server'
+import { internalMutation, mutation, query, type MutationCtx } from './_generated/server'
+import type { Id } from './_generated/dataModel'
 import { requireWriter } from './rateLimiter'
 import { EQUIPMENT_TYPES, MUSCLE_GROUPS } from './constants'
 import { BUILT_IN_EXERCISES } from './seedData'
@@ -41,7 +42,9 @@ export const list = query({
       .withIndex('by_owner', (q) => q.eq('ownerId', userId))
       .collect()
 
-    return [...builtIns, ...custom].sort((a, b) => a.name.localeCompare(b.name))
+    return [...builtIns, ...custom.filter((e) => e.archivedAt === undefined)].sort((a, b) =>
+      a.name.localeCompare(b.name),
+    )
   },
 })
 
@@ -92,6 +95,54 @@ export const update = mutation({
     await ctx.db.patch(args.id, validateExerciseFields(args))
   },
 })
+
+// Delete a custom exercise. One that a workout or routine still uses is only
+// archived: it leaves the library and the picker, while past workouts, records
+// and routines keep its name and numbers.
+export const remove = mutation({
+  args: { id: v.id('exercises') },
+  handler: async (ctx, args) => {
+    const userId = await requireWriter(ctx)
+
+    const exercise = await ctx.db.get(args.id)
+    if (!exercise || exercise.ownerId !== userId) throw new Error('Exercise not found')
+
+    const favorite = await ctx.db
+      .query('favorites')
+      .withIndex('by_owner_exercise', (q) => q.eq('ownerId', userId).eq('exerciseId', args.id))
+      .unique()
+    if (favorite) await ctx.db.delete(favorite._id)
+
+    if (await isInUse(ctx, userId, args.id)) {
+      await ctx.db.patch(args.id, { archivedAt: Date.now() })
+      return { archived: true }
+    }
+    await ctx.db.delete(args.id)
+    return { archived: false }
+  },
+})
+
+// Only its owner can use a custom exercise, so looking at their routines is enough.
+async function isInUse(ctx: MutationCtx, userId: Id<'users'>, exerciseId: Id<'exercises'>) {
+  const logged = await ctx.db
+    .query('workoutExercises')
+    .withIndex('by_exercise', (q) => q.eq('exerciseId', exerciseId))
+    .first()
+  if (logged) return true
+
+  const routines = await ctx.db
+    .query('routines')
+    .withIndex('by_owner', (q) => q.eq('ownerId', userId))
+    .take(LIMITS.routinesPerUser)
+  for (const routine of routines) {
+    const entries = await ctx.db
+      .query('routineExercises')
+      .withIndex('by_routine', (q) => q.eq('routineId', routine._id))
+      .take(LIMITS.exercisesPerRoutine)
+    if (entries.some((e) => e.exerciseId === exerciseId)) return true
+  }
+  return false
+}
 
 // One-time seeding of the built-in library (run: npx convex run exercises:seed).
 // internalMutation = not callable from the app, only by us/other server code.

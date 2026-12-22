@@ -14,6 +14,9 @@ import { useSyncExternalStore } from 'react'
  *   --app-offset-top   how far the browser has panned down the page
  *   --app-bottom-inset space below the visible area (the keyboard), for
  *                      anything anchored to the bottom of the page
+ *   --app-safe-bottom  room to leave for the home indicator. Use it instead of
+ *                      env(safe-area-inset-bottom); see bottomStrip below.
+ *   --app-nav-gap      space under the floating tab bar
  */
 
 // Shorter than any phone keyboard, taller than a collapsing URL bar.
@@ -47,6 +50,41 @@ export function revealField(field: HTMLElement) {
   const above = outer.top + FIELD_MARGIN - inner.top
   if (below > 0) area.scrollTop += below
   else if (above > 0) area.scrollTop -= above
+}
+
+// Taller than any status bar, shorter than a split-screen window or a keyboard.
+const STRIP_MAX_HEIGHT = 100
+
+/**
+ * Height of the dead strip iOS leaves under an installed app, or 0.
+ *
+ * Since iOS 26, an app with a black-translucent status bar is drawn from the very
+ * top of the screen but is still only given the height *below* the status bar. So
+ * it stops about 60px short of the bottom, on space no page can draw in
+ * (https://bugs.webkit.org/show_bug.cgi?id=313800). iOS goes on reporting the full
+ * home indicator inset, and adding that on top is what left the tab bar floating
+ * ~96px up. The strip already clears the indicator, so nothing more is needed.
+ *
+ * A top inset is what tells this apart from an app that starts below the status
+ * bar, which is just as short but does reach the bottom.
+ */
+export function bottomStrip(viewport: { width: number; height: number }, topInset: number): number {
+  // Only iOS defines it.
+  if ((navigator as Navigator & { standalone?: boolean }).standalone !== true) return 0
+  if (viewport.width > viewport.height || topInset === 0) return 0
+  // iOS always gives these for portrait, but don't count on it.
+  const missing = Math.max(screen.width, screen.height) - viewport.height
+  return missing >= 20 && missing <= STRIP_MAX_HEIGHT ? missing : 0
+}
+
+// env() can only be read by using it somewhere.
+function topSafeInset(): number {
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:fixed;visibility:hidden;height:env(safe-area-inset-top)'
+  document.body.append(probe)
+  const height = probe.getBoundingClientRect().height
+  probe.remove()
+  return height
 }
 
 let keyboardOpen = false
@@ -95,6 +133,19 @@ export function trackAppViewport(): () => void {
     const open = tallest - vv.height > KEYBOARD_MIN_HEIGHT && isKeyboardTarget(focused)
     const opening = open && !keyboardOpen
     setKeyboardOpen(open)
+    // While typing, nothing at the bottom is showing.
+    if (!open) {
+      const strip = bottomStrip(vv, topSafeInset())
+      root.classList.toggle('app-bottom-strip', strip > 0)
+      if (strip > 0) {
+        root.style.setProperty('--app-safe-bottom', '0px')
+        // Just clear of the edge, which a hard shadow would otherwise be cut off by.
+        root.style.setProperty('--app-nav-gap', '6px')
+      } else {
+        root.style.removeProperty('--app-safe-bottom')
+        root.style.removeProperty('--app-nav-gap')
+      }
+    }
     if (opening) {
       // After the shell has taken its new size.
       requestAnimationFrame(() => {
@@ -121,7 +172,8 @@ export function trackAppViewport(): () => void {
     vv.removeEventListener('scroll', schedule)
     document.removeEventListener('focusin', schedule)
     document.removeEventListener('focusout', schedule)
-    for (const name of ['--app-height', '--app-offset-top', '--app-bottom-inset']) {
+    root.classList.remove('app-bottom-strip')
+    for (const name of ['--app-height', '--app-offset-top', '--app-bottom-inset', '--app-safe-bottom', '--app-nav-gap']) {
       root.style.removeProperty(name)
     }
     setKeyboardOpen(false)

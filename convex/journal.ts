@@ -71,6 +71,27 @@ export const save = mutation({
   },
 })
 
+/**
+ * Rewrites a comment from the journal. By entry, not by exercise like `save`,
+ * because finishing can have deleted the exercise it was on. Empty deletes it.
+ */
+export const update = mutation({
+  args: { entryId: v.id('journalEntries'), text: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await requireWriter(ctx)
+    const entry = await ctx.db.get(args.entryId)
+    if (!entry || entry.ownerId !== userId) throw new Error('Not found')
+    if (!args.text.trim()) {
+      await ctx.db.delete(entry._id)
+      return
+    }
+    await ctx.db.patch(entry._id, {
+      text: cleanText(args.text, LIMITS.noteLength, 'Comment'),
+      updatedAt: Date.now(),
+    })
+  },
+})
+
 export const remove = mutation({
   args: { entryId: v.id('journalEntries') },
   handler: async (ctx, args) => {

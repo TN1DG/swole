@@ -625,6 +625,23 @@ export const repost = mutation({
   },
 })
 
+/** Changes a post's caption; an empty one removes it. The workout snapshot and
+ * who can see the post stay as they were published. */
+export const editCaption = mutation({
+  args: { postId: v.id('posts'), caption: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await requireWriter(ctx)
+    const post = await ctx.db.get(args.postId)
+    if (!post || post.authorId !== userId) throw new ConvexError('Post not found')
+
+    await ctx.db.patch(post._id, {
+      caption: args.caption.trim()
+        ? cleanText(args.caption, LIMITS.postCaptionMaxLength, 'Caption')
+        : undefined,
+    })
+  },
+})
+
 export const deletePost = mutation({
   args: { postId: v.id('posts') },
   handler: async (ctx, args) => {

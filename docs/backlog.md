@@ -16,6 +16,27 @@ architecture review).
 
 ---
 
+## On `dev`, not promoted: tab bar and editing (1.10.0)
+
+- **Tab bar floats lower, with pages scrolling behind it.** It floated ~96px up on installed iPhones: iOS 26
+  leaves a ~62px strip under a `black-translucent` app
+  ([WebKit 313800](https://bugs.webkit.org/show_bug.cgi?id=313800)) and we added the
+  home indicator inset on top. `bottomStrip` in `src/lib/appViewport.ts` detects it.
+  Use `--app-safe-bottom`, never `env(safe-area-inset-bottom)`, and
+  `--app-nav-space` for anything pinned to the bottom of a page.
+- **Status bar style is now `default`**: iOS paints the status bar with `theme-color`,
+  which follows the header, and starts the page below it, which should avoid the strip.
+  iOS reads the style only when the icon is added, so existing installs must re-add it;
+  until then light themes show their accent behind the clock.
+  **Not yet checked on a real iPhone.**
+- **Finished workouts can be edited** (`history.updateWorkout`): one mutation that
+  recomputes records and points. Feed posts keep the snapshot they were shared with.
+- **Deleting a custom exercise that's in use archives it** (`exercises.archivedAt`).
+- Still can't be edited or deleted, on purpose for now: sent chat messages. Feed
+  comments can be deleted but not edited.
+
+---
+
 ## Release 1.8.0, live since 2026-12-20 (PRs #69 → staging, #70 → production)
 
 `dev` is ahead only by the Spotify feature, so promote by cherry-picking.

@@ -92,7 +92,7 @@ export function SearchPickerSheet<T>({
           minHeight: 0,
           overflowY: 'auto',
           overscrollBehavior: 'contain',
-          pb: keyboardOpen ? 1 : 'max(1rem, env(safe-area-inset-bottom))',
+          pb: keyboardOpen ? 1 : 'max(1rem, var(--app-safe-bottom))',
           ...noScrollbarSx,
         }} disablePadding>
         {filtered.map((item) => (

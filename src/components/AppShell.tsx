@@ -14,7 +14,7 @@ let mounted = 0
  * The document is locked only while a shell is mounted, because sign-in and
  * onboarding are ordinary pages that do need to scroll.
  */
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children, ...props }: { children: React.ReactNode; 'data-chat'?: boolean }) {
   useLayoutEffect(() => {
     mounted++
     document.documentElement.classList.add('app-shell')
@@ -26,6 +26,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <Box
+      {...props}
       sx={{
         position: 'fixed',
         top: 0,
